@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Info, Th } from "@/components/ledger/info";
+import { SunNow } from "@/components/ledger/visuals";
 import { OddsLegend, OddsTrack } from "@/components/ledger/odds";
 import { PageHeader, Panel, td } from "@/components/ledger/ui";
 import { inWords, outOf } from "@/lib/explain";
@@ -46,6 +47,7 @@ export default async function SpaceWeatherPage() {
           </div>
         </Panel>
       )}
+      <Panel title="The Sun right now" info={<Info id="sun_photo" />}><SunNow /></Panel>
       <Panel title="Every forecast so far" info={<Info id="probability" />} note="Our odds / NOAA's odds, then what really happened. Open means the answer isn't in yet.">
         <div className="overflow-x-auto">
           <table className="w-full">

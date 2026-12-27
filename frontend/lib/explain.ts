@@ -47,6 +47,11 @@ export const EXPLAIN = {
     what: "The Sun isn't a calm lamp. It throws out bursts of light and clouds of electrically charged gas. When these reach Earth, we call the effects space weather.",
     why: "Modern life leans on satellites, GPS, radio and power grids, and all of them can be disturbed by it. In March 1989 a solar storm cut power to about 6 million people in Quebec, Canada, for around 9 hours.",
   },
+  sun_photo: {
+    title: "The Sun right now",
+    what: "NASA's Solar Dynamics Observatory is a satellite that photographs the Sun day and night in many kinds of light. This is its newest picture.",
+    why: "Flares usually come from the bright, tangled spots. Our AI can't see these pictures, so looking at them gives you something it doesn't have.",
+  },
   flare_m: {
     title: "M-class flare",
     what: "A flare is a sudden flash of energy from the Sun. Flares are graded by strength with letters: A, B, C, M, X, and each letter is 10 times stronger than the one before. M is medium-strong, the second-highest grade.",
@@ -135,6 +140,12 @@ export const EXPLAIN = {
     title: "Star brightness (mag)",
     what: "Astronomers' brightness scale, and it runs backwards: a bigger number means fainter. Your eye can see down to about 6 under a dark sky. Each step of 5 is 100 times fainter.",
     why: "It tells you whether your telescope can see the star. A small one manages about 11 or 12 for this kind of careful measurement.",
+  },
+
+  map3d: {
+    title: "The 3D map",
+    what: "Astronomers measure how far away stars are, so we can place each one in real 3D space instead of on a flat sky. Earth sits in the middle, and you can fly outwards.",
+    why: "From home, stars look painted on a dome. Flying out shows that constellations are only a trick of our viewpoint, and how tiny the part of the galaxy we have searched for planets is.",
   },
 
   // ---- observing
@@ -240,9 +251,9 @@ export type ExplainId = keyof typeof EXPLAIN;
 
 export const CHAPTERS: Array<{ id: string; title: string; intro: string; items: ExplainId[] }> = [
   { id: "idea", title: "The basic idea", intro: "Start here. Everything else builds on these.", items: ["prediction", "probability", "ai_model", "average", "noaa", "answered"] },
-  { id: "sun", title: "The Sun and space weather", intro: "What we predict every single day.", items: ["space_weather", "flare_m", "flare_x", "storm", "utc"] },
+  { id: "sun", title: "The Sun and space weather", intro: "What we predict every single day.", items: ["space_weather", "sun_photo", "flare_m", "flare_x", "storm", "utc"] },
   { id: "asteroids", title: "Asteroids", intro: "Why most scary headlines fade away.", items: ["sentry", "clearance", "impact_chance", "asteroid_size", "possible_years", "last_seen"] },
-  { id: "planets", title: "Planets around other stars", intro: "Thousands of possible worlds waiting for a verdict.", items: ["candidate", "planet", "radius", "orbit", "temperature", "distance", "magnitude"] },
+  { id: "planets", title: "Planets around other stars", intro: "Thousands of possible worlds waiting for a verdict.", items: ["candidate", "planet", "radius", "orbit", "temperature", "distance", "magnitude", "map3d"] },
   { id: "observing", title: "Observing it yourself", intro: "For the Observe tonight page.", items: ["transit", "dimming", "timing_error", "height", "telescope"] },
   { id: "scores", title: "How we are graded", intro: "Reading the Scoreboard.", items: ["brier", "compared", "calibration", "live", "backtest", "versions"] },
   { id: "trust", title: "Why you can trust it", intro: "How we stop ourselves from cheating.", items: ["ledger", "sha256", "chain", "timestamp"] },
@@ -262,5 +273,5 @@ export function inWords(p: number): string {
 /** 0.064 -> "about 6 in 100". Small odds switch to thousands so they never read as "0 in 100". */
 export function outOf(p: number): string {
   if (p < 0.001) return "fewer than 1 in 1,000";
-  return p < 0.015 ? `about ${Math.round(p * 1000)} in 1,000` : `about ${Math.min(Math.round(p * 100), 99)} in 100`;
+  return p < 0.015 ? `about ${Math.round(Number((p * 100).toFixed(1)) * 10)} in 1,000` : `about ${Math.min(Math.round(p * 100), 99)} in 100`;
 }

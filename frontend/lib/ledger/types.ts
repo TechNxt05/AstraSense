@@ -61,7 +61,7 @@ export interface Scoreboard {
 }
 
 export type AsteroidRow = [
-  des: string, p: number, discovered: string | null, h: number | null, diameter: number | null,
+  des: string, p: number | null, discovered: string | null, h: number | null, diameter: number | null,
   impact: number | null, palermo: number | null, lastObs: string, years: string,
 ];
 export interface AsteroidData {
@@ -70,6 +70,8 @@ export interface AsteroidData {
   horizon_end: string;
   base_rate: number;
   rows: AsteroidRow[];
+  /** Listed by NASA since the last weekly round, so not predicted yet. */
+  new: AsteroidRow[];
   recently_cleared: Array<[string, string]>;
   early_hits: number;
 }

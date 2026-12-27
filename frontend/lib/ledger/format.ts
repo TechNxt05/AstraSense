@@ -19,5 +19,5 @@ export function utc(iso: string): string {
 export const num = (n: number) => n.toLocaleString("en-US");
 
 export function oneIn(p: number): string {
-  return p > 0 ? `1 in ${Math.round(1 / p).toLocaleString("en-US")}` : "none";
+  return p > 0 ? `1 in ${Math.round(Number((1 / p).toPrecision(3))).toLocaleString("en-US")}` : "none";
 }

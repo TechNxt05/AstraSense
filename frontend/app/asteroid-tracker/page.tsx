@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Info, Th } from "@/components/ledger/info";
 import { Pager } from "@/components/ledger/pager";
 import { PageHeader, Panel, control, td } from "@/components/ledger/ui";
 import { useAsteroids } from "@/lib/ledger/client";
+import { asteroidHref, asteroidName } from "@/lib/objects";
 import { day, num, oneIn, pct } from "@/lib/ledger/format";
 
 const SIZE = 25;
@@ -19,8 +21,8 @@ export default function AsteroidPage() {
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const key = { p: 1, impact: 5, size: 4 }[sort];
-    return (data?.rows ?? [])
-      .filter((r) => r[0].toLowerCase().includes(q))
+    return [...(data?.new ?? []), ...(data?.rows ?? [])]
+      .filter((r) => asteroidName(r[0]).toLowerCase().includes(q))
       .sort((a, b) => (Number(b[key]) || 0) - (Number(a[key]) || 0));
   }, [data, query, sort]);
 
@@ -55,8 +57,8 @@ export default function AsteroidPage() {
                 <tbody className="divide-y divide-space-800">
                   {rows.slice(page * SIZE, (page + 1) * SIZE).map((r) => (
                     <tr key={r[0]}>
-                      <td className={td}><a className="font-medium text-cyan-300 hover:underline" href={`https://cneos.jpl.nasa.gov/sentry/details.html#?des=${encodeURIComponent(r[0])}`}>{r[0]}</a></td>
-                      <td className={`${td} font-medium text-white`}>{pct(r[1])}</td>
+                      <td className={td}><Link prefetch={false} className="font-medium text-cyan-300 hover:underline" href={asteroidHref(r[0])}>{asteroidName(r[0])}</Link></td>
+                      <td className={`${td} font-medium text-white`}>{r[1] === null ? "New, not predicted yet" : pct(r[1])}</td>
                       <td className={td}>{r[4] ? `${num(Math.round(r[4]))} m` : "–"}</td>
                       <td className={td}>{r[5] ? oneIn(r[5]) : "–"}</td>
                       <td className={td}>{r[8]}</td>
@@ -65,14 +67,14 @@ export default function AsteroidPage() {
                   ))}
                 </tbody>
               </table>
-              {rows.length === 0 && <p className="py-4 text-sm text-slate-400">No object matches that search.</p>}
+              {rows.length === 0 && <p className="py-4 text-sm text-slate-400">Nothing on the current list matches. NASA may have cleared it already: search for it on the front page.</p>}
             </div>
             <Pager page={page} pages={Math.ceil(rows.length / SIZE)} onPage={setPage} />
           </Panel>
           <Panel title="Recently cleared" info={<Info id="clearance" />} className="self-start">
             <ul className="space-y-2 text-sm">
               {data.recently_cleared.map(([d, when]) => (
-                <li key={d} className="flex justify-between gap-3"><span className="text-white">{d}</span><span className="text-slate-400">{day(when, false)}</span></li>
+                <li key={d} className="flex justify-between gap-3"><Link prefetch={false} className="text-cyan-300 hover:underline" href={asteroidHref(d)}>{d}</Link><span className="text-slate-400">{day(when, false)}</span></li>
               ))}
             </ul>
           </Panel>

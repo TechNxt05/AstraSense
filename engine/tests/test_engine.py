@@ -192,3 +192,21 @@ def test_exoplanet_features_survive_bad_rows():
     f = exoplanet_features(pd.DataFrame([[0] * 12, [np.nan] * 12, [3, 2, 500, 2, 100, 900, 12, 50, 5500, 4.4, 1, 10]], columns=cols, dtype=float))
     assert list(f.columns) == EXO_FEATURES and not np.isinf(f.to_numpy()).any()
     assert abs(f.iloc[2]["dur_ratio"]) < 0.3
+
+
+def test_site_keeps_cleared_and_newly_listed_objects(tmp_path):
+    """People look up asteroids from the news, which are usually brand new or already cleared."""
+    led = Ledger(tmp_path / "ledger")
+    preds = [{"id": "2024 AA", "p": 0.4}, {"id": "101955", "p": 0.01}]
+    rid = led.seal("asteroids", NOW, {"horizon_end": "2030-01-01T00:00:00Z", "ref": {"base_rate": 0.01}, "models": {}, "predictions": preds})
+    led.record([{"stream": "asteroids", "round_id": rid, "id": "2024 AA", "y": 1, "resolved_at": "2026-01-02T00:00:00Z", "evidence": "x"}])
+    cols = ["h", "diameter", "ip", "ps_cum", "last_obs", "range"]
+    listed = pd.DataFrame([[20, 0.49, 6e-4, -1.4, "2020-10-3.80160", "2178-2290"], [27, 0.01, 1e-6, -7, "2026-01-01", "2050-2060"]],
+                          index=["101955", "2026 ZZ"], columns=cols)
+    removed = pd.Series({"2024 AA": pd.Timestamp("2026-01-02"), "101955": pd.Timestamp("2019-01-01")})
+    publish.build(led, {"asteroids": {"sentry": listed, "removed": removed}}, NOW, {}, tmp_path / "data")
+    site = json.loads((tmp_path / "data" / "asteroids.json").read_text(encoding="utf-8"))
+    assert [r[0] for r in site["rows"]] == ["101955"] and site["rows"][0][7] == "2020-10-03"
+    assert [(r[0], r[1]) for r in site["new"]] == [("2026 ZZ", None)]
+    # An object NASA put back on the list must not also be reported as cleared.
+    assert json.loads((tmp_path / "data" / "cleared.json").read_text(encoding="utf-8"))["rows"] == [["2024 AA", "2026-01-02", 0.4]]

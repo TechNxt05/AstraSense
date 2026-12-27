@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { Info } from "@/components/ledger/info";
+import { WorldsTeaser } from "@/components/ledger/worlds-teaser";
+import { Lookup } from "@/components/ledger/lookup";
 import { OddsLegend, OddsTrack } from "@/components/ledger/odds";
 import { PageHeader, Panel, Stat } from "@/components/ledger/ui";
+import { asteroidHref, asteroidName } from "@/lib/objects";
 import { inWords, outOf } from "@/lib/explain";
 import { day, num, pct, utc } from "@/lib/ledger/format";
 import { getAsteroids, getScoreboard, getSpaceWeather, getStatus } from "@/lib/ledger/server";
@@ -29,6 +32,12 @@ export default async function TonightPage() {
         <Stat label="Running since" value={status.first_round ? day(status.first_round, false) : "Not yet"} />
         <Stat label="Ledger check" value={status.ledger_ok ? "Intact" : "Broken"} info={<Info id="ledger" />} />
       </div>
+
+      <WorldsTeaser />
+
+      <Panel title="Look something up" note="Saw an asteroid in the news? Curious about a possible planet? Get a plain answer.">
+        <Lookup />
+      </Panel>
 
       {latest && (
         <Panel title={`The Sun and Earth on ${day(latest.date)} (UTC)`} info={<Info id="space_weather" />} note={`Sealed ${utc(latest.issued_at)}.`}>
@@ -58,9 +67,9 @@ export default async function TonightPage() {
           <ol className="divide-y divide-space-700">
             {asteroids.rows.slice(0, 6).map(([des, p, , , diameter]) => (
               <li key={des} className="flex items-center justify-between gap-4 py-2.5 text-sm">
-                <span className="font-medium text-white">{des}</span>
+                <Link prefetch={false} href={asteroidHref(des)} className="font-medium text-cyan-300 hover:underline">{asteroidName(des)}</Link>
                 <span className="ml-auto text-slate-400">{diameter ? `about ${Math.round(diameter)} m` : ""}</span>
-                <span className="w-16 text-right tabular-nums text-slate-100">{pct(p)}</span>
+                <span className="w-16 text-right tabular-nums text-slate-100">{p === null ? "–" : pct(p)}</span>
               </li>
             ))}
           </ol>

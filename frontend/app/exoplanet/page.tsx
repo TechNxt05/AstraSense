@@ -6,6 +6,7 @@ import { Info, Th } from "@/components/ledger/info";
 import { Pager } from "@/components/ledger/pager";
 import { PageHeader, Panel, control, td } from "@/components/ledger/ui";
 import { useExoplanets } from "@/lib/ledger/client";
+import { planetHref } from "@/lib/objects";
 import { num, pct } from "@/lib/ledger/format";
 
 const SIZE = 25;
@@ -59,7 +60,7 @@ export default function ExoplanetPage() {
             <tbody className="divide-y divide-space-800">
               {rows.slice(page * SIZE, (page + 1) * SIZE).map((r) => (
                 <tr key={r[0]}>
-                  <td className={td}><a className="font-medium text-cyan-300 hover:underline" href={`https://exofop.ipac.caltech.edu/tess/target.php?id=${r[1]}`}>TOI-{r[0]}</a></td>
+                  <td className={td}><Link prefetch={false} className="font-medium text-cyan-300 hover:underline" href={planetHref(r[0])}>TOI-{r[0]}</Link></td>
                   <td className={`${td} font-medium text-white`}>{pct(r[2])}</td>
                   <td className={td}>{r[13]?.toFixed(1) ?? "–"}</td>
                   <td className={td}>{r[9] ? `${r[9].toFixed(2)} days` : "one dip seen"}</td>

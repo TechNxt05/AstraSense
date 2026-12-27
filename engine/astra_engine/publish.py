@@ -27,6 +27,12 @@ def _num(v, digits=4):
     return float(f"{float(v):.{digits}g}")
 
 
+def _day(v) -> str:
+    """JPL writes some dates with a fraction and no padding: '2020-10-3.80160' is 3 October."""
+    y, m, d = str(v).split("-")
+    return f"{y}-{int(m):02d}-{int(float(d)):02d}"
+
+
 def scored(ledger: Ledger) -> dict[str, dict]:
     """Join outcomes to sealed predictions. Asteroid rounds count only once closed, or the early
     clearances would arrive before the 'not cleared' cases and flatter the score."""
@@ -97,21 +103,30 @@ def build(ledger: Ledger, data: dict, now: datetime, errors: dict[str, str], fol
     if "asteroids" in data and ledger.round_ids("asteroids"):
         r = ledger.round(ledger.round_ids("asteroids")[-1])
         st = data["asteroids"]["sentry"]
-        rows = []
-        for q in r["predictions"]:
-            if q["id"] not in st.index:
-                continue
-            a, disc = st.loc[q["id"]], designation_date(q["id"])
-            rows.append([q["id"], q["p"], disc.isoformat() if disc else None, _num(a["h"]), _num(a["diameter"] * 1000, 3),
-                         _num(a["ip"], 3), _num(a["ps_cum"], 3), str(a["last_obs"])[:10], str(a["range"])])
-        rows.sort(key=lambda x: -x[1])
+
+        def row(des, p):
+            a, disc = st.loc[des], designation_date(des)
+            return [des, p, disc.isoformat() if disc else None, _num(a["h"]), _num(a["diameter"] * 1000, 3),
+                    _num(a["ip"], 3), _num(a["ps_cum"], 3), _day(a["last_obs"]), str(a["range"])]
+
+        odds = {q["id"]: q["p"] for q in r["predictions"]}
+        rows = sorted((row(d, p) for d, p in odds.items() if d in st.index), key=lambda x: -x[1])
         rem = data["asteroids"]["removed"].sort_values(ascending=False).head(12)
         write("asteroids.json", {
             "round_id": r["round_id"], "issued_at": r["issued_at"], "horizon_end": r["horizon_end"], "base_rate": r["ref"]["base_rate"],
             "columns": ["des", "p", "discovered", "h", "diameter_m", "impact_p", "palermo", "last_obs", "years"], "rows": rows,
+            # Listed by NASA since our weekly round, so not predicted yet. Often the ones in the news.
+            "new": [row(d, None) for d in st.index if d not in odds],
             "recently_cleared": [[k, f"{v:%Y-%m-%d}"] for k, v in rem.items()],
             "early_hits": sum(1 for o in outcomes if o["stream"] == "asteroids" and o["id"] != "*" and o["round_id"] == r["round_id"]),
         }, folder)
+        ours = {}  # the last odds we sealed before an object was cleared
+        for o in outcomes:
+            if o["stream"] == "asteroids" and o["id"] != "*":
+                ours[o["id"]] = next(q["p"] for q in ledger.round(o["round_id"])["predictions"] if q["id"] == o["id"])
+        write("cleared.json", {"columns": ["des", "removed", "p"], "rows": [
+            [k, f"{v:%Y-%m-%d}", ours.get(k)] for k, v in data["asteroids"]["removed"].sort_values(ascending=False).items()
+            if k not in st.index]}, folder)
 
     if "exoplanets" in data:
         t, current = data["exoplanets"]["toi"], data["exoplanets"]["standing"]
@@ -127,6 +142,13 @@ def build(ledger: Ledger, data: dict, now: datetime, errors: dict[str, str], fol
         write("exoplanets.json", {"columns": [
             "toi", "tic", "p", "round_id", "ra", "dec", "tmag", "t0", "t0_err", "period", "period_err",
             "dur_h", "depth_ppm", "rp", "teq", "dist_pc", "disp"], "rows": rows}, folder)
+        ours = {o["id"]: next(q["p"] for q in ledger.round(o["round_id"])["predictions"] if q["id"] == o["id"])
+                for o in outcomes if o["stream"] == "exoplanets"}
+        done = t[t["disp"].isin(exoplanets.VERDICT.keys())]
+        write("verdicts.json", {"columns": ["toi", "tic", "disp", "p", "period", "rp", "teq", "dist_pc", "tmag", "ra", "dec", "depth_ppm", "dur_h"], "rows": [
+            [toi, int(a["tic"]), a["disp"], ours.get(toi), _num(a["period"], 6), _num(a["rp"]), _num(a["teq"]), _num(a["dist"]), _num(a["tmag"]),
+             _num(a["ra"], 7), _num(a["dec"], 7), _num(a["depth"]), _num(a["dur"])]
+            for toi, a in done.iterrows()]}, folder)
 
     problems = ledger.verify()
     counts = {k: sum(e["n"] for e in chain if e["round_id"][11:] == k) for k in ("space_weather", "asteroids", "exoplanets")}

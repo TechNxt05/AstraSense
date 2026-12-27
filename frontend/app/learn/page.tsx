@@ -21,7 +21,7 @@ const STEPS = [
 
 const USES = [
   ["You are curious", "See what the Sun, asteroids and distant planets are up to, without the hype.", "/", "See tonight's predictions"],
-  ["You saw a scary asteroid headline", "Look up its name. See its real size, NASA's real odds, and how likely it is to be cleared soon.", "/asteroid-tracker", "Look up an asteroid"],
+  ["You saw a scary asteroid headline", "Look up its name. See its real size, NASA's real odds, and how likely it is to be cleared soon.", "/", "Look up an asteroid"],
   ["You own a telescope", "Get a list for your city of possible planets you could help confirm tonight.", "/observe", "Find a target"],
   ["You use radio, GPS or drones", "Check whether tomorrow looks calm or stormy. For safety decisions, always use official alerts.", "/space-weather", "Check space weather"],
   ["You study or teach AI", "Watch a real, unfiltered test of machine predictions, with every success and failure on record.", "/scoreboard", "Open the Scoreboard"],

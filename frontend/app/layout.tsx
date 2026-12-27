@@ -20,6 +20,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://astra-sense.vercel.app"),
   title: "ASTRA-SENSE | AI predictions about space, graded in public",
   description:
     "Every night AI models publish sealed predictions about solar flares, risky asteroids and possible planets. When NASA and NOAA publish the answers, the site scores itself.",

@@ -8,7 +8,7 @@ import {
   Radar,
   X,
 } from "lucide-react";
-import { NAV_ITEMS, type NavItem } from "@/lib/navigation";
+import { NAV_ITEMS, type NavItem, isActive as matches } from "@/lib/navigation";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -40,9 +40,7 @@ function SidebarSection({
       {items.map((item) => {
         const Icon = item.icon;
         const isActive =
-          item.href === "/"
-            ? pathname === "/"
-            : pathname === item.href || pathname.startsWith(`${item.href}/`);
+          matches(item.href, pathname);
 
         return (
           <Link

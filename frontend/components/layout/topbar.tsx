@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Menu, Radar, Search } from "lucide-react";
-import { NAV_ITEMS } from "@/lib/navigation";
+import { NAV_ITEMS, isActive } from "@/lib/navigation";
+import { useLookup } from "@/lib/use-lookup";
 import { useStatus } from "@/lib/ledger/client";
 
 function LedgerStatus() {
@@ -41,13 +42,15 @@ export function Topbar({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
   const [query, setQuery] = useState("");
 
   const current = useMemo(
-    () => NAV_ITEMS.find((i) => (i.href === "/" ? pathname === "/" : pathname.startsWith(i.href))),
+    () => NAV_ITEMS.find((i) => isActive(i.href, pathname)),
     [pathname]
   );
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? NAV_ITEMS.filter((i) => `${i.label} ${i.shortLabel}`.toLowerCase().includes(q)) : [];
   }, [query]);
+
+  const { hits } = useLookup(query, 6);
 
   const go = (href: string) => {
     router.push(href);
@@ -70,21 +73,28 @@ export function Topbar({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
       <div className="flex items-center gap-4">
         <form className="relative hidden md:block" role="search" onSubmit={(e) => {
           e.preventDefault();
-          if (results[0]) go(results[0].href);
+          const first = results[0] ?? hits[0];
+          if (first) go(first.href);
         }}>
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && setQuery("")}
-            placeholder="Find a page" aria-label="Find a page"
-            className="w-48 rounded-md border border-space-700 bg-space-950/80 py-1.5 pl-8 pr-3 text-sm text-slate-100 placeholder:text-slate-400 focus-visible:border-cyan-400 focus-visible:outline-none" />
+            placeholder="Asteroid, planet or page" aria-label="Search asteroids, planets and pages"
+            className="w-60 rounded-md border border-space-700 bg-space-950/80 py-1.5 pl-8 pr-3 text-sm text-slate-100 placeholder:text-slate-400 focus-visible:border-cyan-400 focus-visible:outline-none" />
           {query.trim() && (
-            <div className="absolute right-0 top-full z-40 mt-1.5 w-64 rounded-md border border-space-700 bg-space-900 p-1.5 shadow-xl">
-              {results.length === 0 && <div className="px-2.5 py-2 text-sm text-slate-400">No page matches.</div>}
+            <div className="absolute right-0 top-full z-40 mt-1.5 w-80 rounded-md border border-space-700 bg-space-900 p-1.5 shadow-xl">
+              {results.length + hits.length === 0 && <div className="px-2.5 py-2 text-sm text-slate-400">No match yet.</div>}
               {results.map((item) => (
                 <button key={item.id} type="button" onClick={() => go(item.href)}
                   className="flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-left text-sm text-slate-200 hover:bg-space-800 focus-visible:bg-space-800 focus-visible:outline-none">
                   <item.icon className="h-4 w-4 text-cyan-400" />
                   {item.label}
+                </button>
+              ))}
+              {hits.map((h) => (
+                <button key={h.href} type="button" onClick={() => go(h.href)}
+                  className="flex w-full items-baseline justify-between gap-2.5 rounded px-2.5 py-2 text-left text-sm text-slate-200 hover:bg-space-800 focus-visible:bg-space-800 focus-visible:outline-none">
+                  {h.label}<span className="text-xs text-slate-400">{h.note}</span>
                 </button>
               ))}
             </div>

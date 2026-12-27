@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Info, Th } from "@/components/ledger/info";
+import { planetHref } from "@/lib/objects";
 import { PageHeader, Panel, control, td } from "@/components/ledger/ui";
 import { fromJd, nextNight, transitTonight, type TransitEvent } from "@/lib/astro";
 import { CITIES, type City } from "@/lib/cities";
@@ -100,7 +102,7 @@ export default function ObservePage() {
                       <tbody className="divide-y divide-space-800">
                         {picks.slice(0, 40).map(({ r, e }) => (
                           <tr key={r[0]}>
-                            <td className={td}><a className="font-medium text-cyan-300 hover:underline" href={`https://exofop.ipac.caltech.edu/tess/target.php?id=${r[1]}`}>TOI-{r[0]}</a></td>
+                            <td className={td}><Link prefetch={false} className="font-medium text-cyan-300 hover:underline" href={planetHref(r[0])}>TOI-{r[0]}</Link></td>
                             <td className={td}>{clock(e.ingress)}</td><td className={td}>{clock(e.mid)}</td><td className={td}>{clock(e.egress)}</td>
                             <td className={td}>±{Math.max(1, Math.round(e.sigmaHours * 60))} min</td>
                             <td className={td}>{Math.round(e.altMin)}°</td>
