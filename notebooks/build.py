@@ -1,6 +1,6 @@
 """Rebuild the Colab notebooks: python notebooks/build.py
 
-01, 03 and 04 carry a copy of the engine source, so the notebook and the nightly job always
+All except 05 carry a copy of the engine source, so the notebook and the nightly job always
 compute features the same way. Run this again after changing anything in engine/astra_engine.
 """
 import json
@@ -467,4 +467,147 @@ ax[0].plot(xs, tr["value"], c="#0EA5C4", lw=1); ax[0].set_ylabel("telemetry"); y
 ax[1].plot(np.arange(len(ys)) * tr["step"], ys, c="#D97706", lw=1); ax[1].axhline(1, ls="--", c="#94A3B8"); ax[1].set_ylabel(NAMES[best] + "\\n(1 = alarm)")
 for a, b in tr["anomalies"]: [q.axvspan(a, b, color="#EF4444", alpha=.2) for q in ax]
 plt.suptitle(f"{SHOW}: labelled anomalies in red"); plt.show()'''),
+], gpu=True)
+
+# ------------------------------------------------------------------ 06
+save("06_combined_planet_model.ipynb", [
+    md(f"""# 06. Two judges, one verdict
+The planet model on the site reads a table of facts: size, orbit, star type. This notebook trains a second judge that sees **only the starlight**, then asks whether the two together beat the site's model.
+
+**Run notebooks 01 and 02 first.** This one reuses their files in Drive and downloads no light curves. A GPU helps but isn't required.
+
+**How we keep it fair**
+- Each judge predicts candidates that came later than the ones it learned from. How much to trust each judge is learned from those predictions.
+- Candidates alerted from 2022 on are used only for the final comparison.
+- Notebooks 01 and 02 were tested on the same period, so a win here is promising, not proof. The live scoreboard is the real test.
+
+{RESUME}"""),
+    code(SETUP), code("!pip -q install lightgbm"), code(engine_cell()),
+    code('''#@title 3. Load what notebooks 01 and 02 saved
+import hashlib
+import numpy as np, pandas as pd
+N_GLOBAL, N_LOCAL = 201, 61
+store = {}
+for f in sorted((DATA / "lightcurves").glob("*.npz")):
+    try:
+        z = np.load(f)
+        for i, k in enumerate(z["toi"].tolist()): store[k] = (z["g"][i], z["l"][i], z["s"][i])
+    except Exception: print("skipping unreadable shard", f.name)
+if not store: raise RuntimeError("No light curves in Drive. Run notebook 02 first, with the same Google account.")
+d = train.planet_data(DATA)["planet"]                      # every settled candidate, for the table judge
+has = np.array([k in store for k in d.x.index]); x, y, when = d.x[has], d.y[has], d.time[has]
+dev = np.asarray(when < d.split); test = ~dev
+G, L, Se = (np.array([store[k][i] for k in x.index], "float32")[:, None] for i in range(3))
+print(f"{len(y)} candidates with light curves: {dev.sum()} to learn from, {test.sum()} held out ({y[test].sum()} planets)")
+
+logs = sorted((WORK / "trials").glob("planet-*.jsonl"), key=lambda f: f.stat().st_mtime)
+best = None
+if logs:
+    recs = []
+    for line in logs[-1].read_text().splitlines():
+        try: recs.append(json.loads(line))
+        except json.JSONDecodeError: pass
+    if recs: best = min(recs, key=lambda r: r["loss"])
+if best is None:
+    print("No tuning found from notebook 01, so using plain settings. Run 01 first for a fair comparison."); best = {"i": 0, "trees": 200}
+else: print(f"Table judge uses the best of {len(recs)} settings tried in notebook 01")
+folds = list(challenge._folds(when[dev])); print(len(folds), "practice rounds, each tested on later candidates")'''),
+    code('''#@title 4. Train the starlight judge (saved after every epoch)
+import torch, torch.nn as nn
+dv = "cuda" if torch.cuda.is_available() else "cpu"; print("Device:", dv)
+EPOCHS, SEEDS = (int(os.environ.get("ASTRA_EPOCHS", 3)), 1) if FAST else (40, 3)
+T = [torch.tensor(a) for a in (G, L, Se)]; Y = torch.tensor(y.astype("float32"))
+tag = hashlib.sha256(("|".join(x.index) + "".join(map(str, y))).encode()).hexdigest()[:8]
+CK = WORK / f"shape-{tag}"; CK.mkdir(exist_ok=True)
+loss_fn = nn.BCEWithLogitsLoss(); bce = lambda z, t: float(np.mean(np.logaddexp(0, z) - t * z))
+
+def tower(n):
+    out, c = [], 1
+    for w in (16, 32, 64)[:n]: out += [nn.Conv1d(c, w, 5, padding=2), nn.BatchNorm1d(w), nn.ReLU(), nn.MaxPool1d(3, 2)]; c = w
+    return nn.Sequential(*out, nn.AdaptiveMaxPool1d(4), nn.Flatten())
+class Shape(nn.Module):
+    """Sees the whole orbit, the dip, and the spot half an orbit later. No table of facts."""
+    def __init__(s):
+        super().__init__(); s.g, s.l, s.s = tower(3), tower(2), tower(2)
+        s.head = nn.Sequential(nn.Linear(64 * 4 + 32 * 8, 64), nn.ReLU(), nn.Dropout(0.4), nn.Linear(64, 1))
+    def forward(s, g, l, e): return s.head(torch.cat([s.g(g), s.l(l), s.s(e)], 1))[:, 0]
+
+def infer(m, i):
+    m.eval()
+    with torch.no_grad(): return torch.cat([m(*(a[i[k:k + 256]].to(dv) for a in T)) for k in range(0, len(i), 256)]).cpu()
+
+def fit_shape(name, fit, look, epochs, seed):
+    """Train on rows `fit`. Returns scores for rows `look` after every epoch, and the network."""
+    torch.manual_seed(seed); m = Shape().to(dv); opt = torch.optim.AdamW(m.parameters(), 1e-3, weight_decay=1e-2)
+    f = CK / f"{name}-{seed}.pt"; seen = []
+    if f.exists():
+        c = torch.load(f, map_location=dv, weights_only=True); m.load_state_dict(c["model"]); opt.load_state_dict(c["opt"]); seen = [q.cpu() for q in c["seen"]]
+        if len(seen) < epochs: print(f"  {name} seed {seed}: resuming after epoch {len(seen)}")
+    for ep in range(len(seen), epochs):
+        m.train(); r = np.random.default_rng([seed, ep]); order = r.permutation(fit)
+        for a in range(0, len(order), 64):
+            i = order[a:a + 64]
+            if len(i) < 2: continue
+            g, l, e = (q[i].to(dv) for q in T)
+            if r.random() < 0.5: g, l, e = g.flip(2), l.flip(2), e.flip(2)  # a transit looks the same backwards
+            opt.zero_grad(); loss_fn(m(g, l + 0.05 * torch.randn_like(l), e), Y[i].to(dv)).backward(); opt.step()
+        seen.append(infer(m, look)); tmp = f.with_suffix(".tmp")
+        torch.save(dict(model=m.state_dict(), opt=opt.state_dict(), seen=seen), tmp); os.replace(tmp, f)
+    return torch.stack(seen[:epochs]).numpy(), m
+
+di = np.where(dev)[0]; practice = []
+for n, (a, b) in enumerate(folds):
+    runs = [fit_shape(f"fold{n}", di[a], di[b], EPOCHS, s)[0] for s in range(SEEDS)]
+    practice.append((di[b], np.mean(runs, 0))); print(f"practice round {n + 1}/{len(folds)} done")
+per_epoch = [np.mean([bce(p[e], y[i]) for i, p in practice]) for e in range(EPOCHS)]
+stop = int(np.argmin(per_epoch)) + 1; print(f"Best stopping point: {stop} epochs")
+# The held-out rows are scored only by the finished networks.
+final = [fit_shape(f"final{stop}", di, di[:1], stop, s)[1] for s in range(SEEDS)]
+shape_test = np.mean([infer(m, np.where(test)[0]).numpy() for m in final], 0)'''),
+    code('''#@title 5. Combine the judges and open the held-out set
+import lightgbm as lgb
+from sklearn.linear_model import LogisticRegression
+params, trees = challenge._params(best["i"]), max(best["trees"], 10)
+if FAST: trees = min(trees, 50)
+def table(before, rows):  # learns from every settled candidate before a date, with or without a light curve
+    m = np.asarray(d.time < before)
+    return lgb.train(params, lgb.Dataset(d.x[m].to_numpy(float), d.y[m]), trees).predict(x.iloc[rows].to_numpy(float), raw_score=True)
+rows = np.concatenate([i for i, _ in practice]); yp = y[rows]
+shape_p = np.concatenate([p[stop - 1] for _, p in practice]); table_p = np.concatenate([table(when[i].min(), i) for i, _ in practice])
+table_test = table(pd.Timestamp(d.split), np.where(test)[0])
+
+def judge(train_cols, test_cols):
+    m = LogisticRegression(C=1e6).fit(np.column_stack(train_cols), yp); return m.predict_proba(np.column_stack(test_cols))[:, 1], m
+P = {}
+P["table (site model)"], _ = judge([table_p], [table_test])
+P["starlight only"], _ = judge([shape_p], [shape_test])
+P["both together"], mix = judge([table_p, shape_p], [table_test, shape_test])
+useful = mix.coef_[0][1] > 0  # negative trust would mean "believe the opposite", which only happens with noise
+if not useful: P["both together"] = P["table (site model)"]; print("The starlight judge showed no skill in practice, so it gets no say.\\n")
+base = P["table (site model)"]; unsure = (base > 0.1) & (base < 0.9)  # limits fixed before looking at any result
+P["both, if unsure"] = np.where(unsure, P["both together"], base)
+yt, report = y[test], {}
+print(f"{'judge':20s} {'error':>7s} {'AUC':>7s}   less error than the site model")
+for k, p in P.items():
+    s = report[k] = score.summary(p, yt, {"site": base}); v = s["vs"]["site"]
+    print(f"{k:20s} {s['brier']:7.4f} {s['auc'] or 0:7.4f}   " + ("-" if p is base else f"{v.get('skill', 0):+.1%}  90% range {v.get('ci', 'too few cases')}"))
+if useful: print(f"\\nTrust given to each judge: table {mix.coef_[0][0]:.2f}, starlight {mix.coef_[0][1]:.2f}")
+print(f"The site model is unsure (10% to 90%) about {unsure.mean():.0%} of held-out candidates. Only those need a light curve.")'''),
+    code('''#@title 6. Is it honest? Calibration on the held-out candidates
+import matplotlib.pyplot as plt
+fig, ax = plt.subplots(figsize=(5, 4.6))
+for k, colour, marker in [("table (site model)", "#D97706", "D"), ("both together", "#0EA5C4", "o")]:
+    rel = report[k]["reliability"]; ax.scatter([b["p"] for b in rel], [b["y"] for b in rel], s=45, c=colour, marker=marker, label=k)
+ax.plot([0, 1], [0, 1], "--", c="#94A3B8", lw=1.5); ax.set(xlabel="we said", ylabel="it was a planet", xlim=(0, 1), ylim=(0, 1)); ax.legend(); plt.show()'''),
+    code('''#@title 7. Verdict (send this to Claude)
+def verdict(k):
+    v = report[k]["vs"]["site"]; ci = v.get("ci"); won = bool(ci and ci[0] > 0)
+    print(f"{k:16s} {'WIN ' if won else 'keep'}  improvement {v.get('skill', 0):+.1%}  90% range {ci}"); return won
+wins = {k: verdict(k) for k in ("both together", "both, if unsure")}
+out = EXPORT / "combined"; out.mkdir(exist_ok=True)
+for s, m in enumerate(final): torch.save({k: q.cpu() for k, q in m.state_dict().items()}, out / f"shape_seed{s}.pt")
+(out / "report.json").write_text(json.dumps({"wins": wins, "epochs": stop, "n_dev": int(dev.sum()), "unsure": float(unsure.mean()),
+    "useful": bool(useful), "mix": {"table": float(mix.coef_[0][0]), "starlight": float(mix.coef_[0][1]), "intercept": float(mix.intercept_[0])}, "judges": report}, indent=1))
+print("\\nSaved in Drive: AstraSense/export/combined. Nothing to copy yet.")
+print("The starlight adds something real. Next step: connect it to the website." if any(wins.values()) else "The starlight adds no clear gain, so the site keeps its current model. That is a real result too.")'''),
 ], gpu=True)
