@@ -14,6 +14,7 @@ export interface TelemetryData {
   names: Record<string, string>;
   epochs: number;
   totals: Totals[];
+  per_channel: Array<{ channel: string; model: string; caught: number; false_points: number; normal_points: number }>;
   channels: Record<string, { mission: string; step: number; value: number[]; anomalies: Array<[number, number]>; score: Record<string, number[]> }>;
 }
 
@@ -63,6 +64,10 @@ export function TelemetryResults({ data, channel, onChannel }: { data: Telemetry
   const id = data.channels[channel] ? channel : Object.keys(data.channels)[0];
   const c = data.channels[id];
   const score = c.score[model];
+  // An alarm that is on nearly all the time "catches" everything by accident.
+  const stuck = data.per_channel.filter((r) => r.caught > 0 && r.false_points > 0.9 * r.normal_points);
+  const stuckChannels = [...new Set(stuck.map((r) => r.channel))];
+  const top = data.totals.find((t) => t.model === best)!;
   const percent = (v: number) => `${(v * 100).toFixed(1)}%`;
   return (
     <div className="space-y-6">
@@ -80,6 +85,18 @@ export function TelemetryResults({ data, channel, onChannel }: { data: Telemetry
               ))}
             </tbody>
           </table>
+        </div>
+        <div className="mt-4 max-w-3xl space-y-2 text-sm leading-relaxed text-slate-300">
+          <p>
+            <strong className="text-white">Our reading: </strong>{data.names[best]} has the highest F1, but it also flags {percent(top.false_alarm_rate)} of
+            normal data. With only {top.events} real anomalies here, small gaps between detectors could be luck.
+          </p>
+          {stuck.length > 0 && (
+            <p>
+              On {stuckChannels.join(" and ")}, some detectors kept their alarm on for over 90% of normal data. They get credit for {stuck.length} catches that
+              way, like a smoke alarm that never stops ringing, so don&apos;t count those as real skill.
+            </p>
+          )}
         </div>
       </Panel>
       <Panel title={`Channel ${id}, ${c.mission}`} info={<Info id="telemetry" />} note="Red bands are anomalies labelled by NASA. A score above the dashed line (1.0) is an alarm.">

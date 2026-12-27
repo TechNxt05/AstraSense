@@ -50,7 +50,8 @@ export default function SpacecraftPage() {
   const { data: channels } = useSpacecraftChannels();
 
   const { data: results } = useTelemetryResults();
-  const isResultTab = ["telemetry", "detection", "comparison", "results"].includes(activeTab);
+  // The tabs describe the optional backend. Without it, the page is just the results.
+  const isResultTab = !API_ENABLED || ["telemetry", "detection", "comparison", "results"].includes(activeTab);
 
   const selectedMeta = channels?.find((c) => c.channel_id === selectedChannel);
 
@@ -72,19 +73,19 @@ export default function SpacecraftPage() {
             <Info id="telemetry" />
           </div>
           <p className="mt-1 text-sm text-slate-400">
-            Time-series anomaly detection and diagnostic evaluation on
-            anonymized NASA SMAP & MSL spacecraft channels.
+            Can a program notice when a spacecraft reading looks wrong? We
+            tested five on real data from a NASA satellite and a Mars rover.
           </p>
         </div>
 
-        <button
+        {API_ENABLED && <button
           type="button"
           onClick={() => setActiveTab("telemetry")}
           className="inline-flex items-center gap-2 rounded border border-cyan-400/50 bg-cyan-400/15 px-4 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-400/25"
         >
           <LineChart className="h-4 w-4" />
           Open Telemetry Explorer
-        </button>
+        </button>}
       </div>
 
       {/* Scientific Limitation Banner */}
@@ -92,15 +93,15 @@ export default function SpacecraftPage() {
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
         <p className="text-xs leading-relaxed text-amber-100">
           <span className="font-semibold text-amber-300">
-            Scientific Limitation:{" "}
+            Keep in mind:{" "}
           </span>
           {datasetInfo?.scientific_limitation ??
-            "SMAP/MSL contains anonymized, fragmented telemetry channels and does not represent complete synchronized spacecraft subsystem telemetry. Benchmark results do not demonstrate operational spacecraft fault-detection capability."}
+            "NASA removed the names of the sensors, and these are separate snippets, not a whole spacecraft. This is a practice test and doesn't show that any of these programs could protect a real mission."}
         </p>
       </div>
 
       {/* Module Tabs */}
-      <div className="flex gap-1 overflow-x-auto border-b border-space-700/80 pb-px">
+      {API_ENABLED && <div className="flex gap-1 overflow-x-auto border-b border-space-700/80 pb-px">
         {TABS.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -118,9 +119,9 @@ export default function SpacecraftPage() {
             </button>
           );
         })}
-      </div>
+      </div>}
 
-      {(errorInfo || !API_ENABLED) && (activeTab === "channels" || activeTab === "dataset") && (
+      {errorInfo && (activeTab === "channels" || activeTab === "dataset") && (
         <div className="rounded-md border border-space-700 bg-space-900/90 p-4 text-sm text-slate-300">
           Channel details need the optional FastAPI backend, which isn&apos;t running
           here. The prediction pages don&apos;t depend on it.
@@ -128,7 +129,7 @@ export default function SpacecraftPage() {
       )}
 
       {/* Tab Content */}
-      {activeTab === "overview" && (
+      {API_ENABLED && activeTab === "overview" && (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-md border border-space-700 bg-space-900/85 p-4">
             <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
