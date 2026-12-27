@@ -1,13 +1,15 @@
 "use client";
 
-import { Maximize2, Minus, Plus } from "lucide-react";
+import { Maximize2, Minus, Plus, Rocket } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Cockpit } from "./cockpit";
 import { Info } from "./info";
-import { StarMap, lyToZoom, useWorlds, zoomToLy, type Filter, type Picked, type View } from "./star-map";
+import { StarMap, lyToZoom, useWorlds, type Filter, type MapHandle, type Picked, type View } from "./star-map";
 import { PageHeader, Panel } from "./ui";
 import { num, pct } from "@/lib/ledger/format";
 import { planetHref } from "@/lib/objects";
+import { newInput, type ShipReport } from "@/lib/ship";
 import { crossing, yearSeen } from "@/lib/worlds";
 
 const STEPS: Array<{ title: string; text: string; view: View; filter: Filter }> = [
@@ -27,7 +29,8 @@ export function WorldsExplorer() {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [canFill, setCanFill] = useState(false);
   const [now, setNow] = useState<number | null>(null);
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null), map = useRef<MapHandle | null>(null), controls = useRef(newInput());
+  const [flying, setFlying] = useState(false), [report, setReport] = useState<ShipReport | null>(null);
   const { data } = useWorlds();
 
   useEffect(() => {
@@ -38,21 +41,25 @@ export function WorldsExplorer() {
   const live = useMemo(() => (data && now ? data.open.flatMap((w) => { const e = crossing(w, now); return e === null ? [] : [{ w, e }]; }).sort((a, b) => b.w[4] - a.w[4]) : []), [data, now]);
   const counts: Record<Filter, number> = { all: data?.open.length ?? 0, likely: data?.open.filter((w) => w[4] >= 0.65).length ?? 0, now: live.length, confirmed: data?.confirmed.length ?? 0 };
 
-  const go = (i: number) => { setStep(i); setFilter(STEPS[i].filter); setTarget({ ...STEPS[i].view }); setPicked(null); };
+  const go = (i: number) => { setFlying(false); setStep(i); setFilter(STEPS[i].filter); setTarget({ ...STEPS[i].view }); setPicked(null); };
   const zoom = (z: number) => setTarget({ ...view, zoom: Math.min(1, Math.max(0, z)) });
-  const ly = zoomToLy(view.zoom);
+  const ly = view.ly ?? 0;
+  const launch = () => { setPicked(null); setReport(null); if (filter === "now") setFilter("all"); setFlying(true); box.current?.scrollIntoView({ block: "center" }); };
+  const leave = () => { setFlying(false); setTarget({ ...view }); };
   const btn = "grid h-10 w-10 place-items-center rounded-md border border-space-600 bg-space-900/90 text-slate-200 hover:border-cyan-400";
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader title="Fly through the possible planets">
-        <p>Every dot is a real star at its real position. Start on Earth and follow the five steps, or just drag and zoom.</p>
+        <p>Every dot is a real star at its real position. Start on Earth and follow the five steps, drag and zoom wherever you like, or take the spaceship.</p>
       </PageHeader>
 
-      <div ref={box} className="relative overflow-hidden rounded-lg border border-space-700 bg-[#03050B]">
-        <StarMap target={target} filter={filter} onView={setView} onPick={setPicked} className="h-[66vh] min-h-[28rem] w-full [:fullscreen_&]:h-screen" />
+      <div ref={box} className={`overflow-hidden bg-[#03050B] ${flying ? "[@media(pointer:coarse)]:fixed [@media(pointer:coarse)]:inset-0 [@media(pointer:coarse)]:!m-0 [@media(pointer:coarse)]:z-[60] [@media(pointer:fine)]:relative [@media(pointer:fine)]:rounded-lg" : "relative rounded-lg border border-space-700"}`}>
+        <StarMap target={target} filter={filter} onView={setView} onPick={setPicked} handle={map} flying={flying} controls={controls} onShip={setReport}
+          className={`w-full [:fullscreen_&]:h-screen ${flying ? "h-[66vh] min-h-[28rem] [@media(pointer:coarse)]:h-[100dvh]" : "h-[66vh] min-h-[28rem]"}`} />
+        {flying && <Cockpit controls={controls} report={report} onLeave={leave} />}
 
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3 md:p-4">
+        {!flying && <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3 md:p-4">
           <div className="max-w-xs rounded-md bg-space-950/75 px-3 py-2 md:max-w-sm">
             <p className="font-display text-sm font-semibold text-white md:text-base">{ly < 1 ? "You are on Earth" : `${num(Math.round(ly < 100 ? ly : Number(ly.toPrecision(2))))} light-years from Earth`}</p>
             <p className="mt-0.5 text-xs leading-relaxed text-slate-300 md:text-sm">
@@ -60,30 +67,34 @@ export function WorldsExplorer() {
             </p>
           </div>
           <div className="pointer-events-auto flex flex-col gap-2">
-            <button type="button" className={btn} aria-label="Fly towards Earth" onClick={() => zoom(view.zoom - 0.12)}><Plus className="h-4 w-4" /></button>
-            <button type="button" className={btn} aria-label="Fly away from Earth" onClick={() => zoom(view.zoom + 0.12)}><Minus className="h-4 w-4" /></button>
+            <button type="button" className={btn} aria-label="Zoom in" onClick={() => { for (let i = 0; i < 3; i++) map.current?.zoom(-0.05); }}><Plus className="h-4 w-4" /></button>
+            <button type="button" className={btn} aria-label="Zoom out" onClick={() => map.current?.zoom(0.12)}><Minus className="h-4 w-4" /></button>
             {canFill && <button type="button" className={btn} aria-label="Full screen" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen())}><Maximize2 className="h-4 w-4" /></button>}
           </div>
-        </div>
+        </div>}
 
-        {!picked && (
+        {!picked && !flying && (step !== 0 || ly < 1) && (
           <p aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-space-950 via-space-950/85 to-transparent px-4 pb-4 pt-12 text-[15px] leading-relaxed text-white md:px-5 md:text-base">
             <span className="block max-w-2xl">{STEPS[step].text}</span>
           </p>
         )}
         {picked && (
-          <div role="status" className="absolute bottom-3 left-3 right-3 rounded-lg border border-space-600 bg-space-900/95 p-4 text-sm text-slate-300 md:right-auto md:w-80">
+          <div role="status" className={`absolute left-3 right-3 z-20 rounded-lg border border-space-600 bg-space-900/95 p-4 text-sm text-slate-300 md:right-auto md:w-80 ${flying ? "top-28 md:top-32" : "bottom-3"}`}>
             <div className="flex items-start justify-between gap-3">
               <p className="font-display text-lg font-semibold text-white">TOI-{picked.toi}</p>
               <button type="button" onClick={() => setPicked(null)} className="-m-2 p-2 text-slate-300 hover:text-white">Close</button>
             </div>
             <p className="mt-1">{picked.p === null ? "Confirmed: a real planet." : `Our AI gives it a ${pct(picked.p)} chance of being real.`} It is {num(picked.ly)} light-years away.</p>
             {picked.ends !== null && <p className="mt-1 text-cyan-200">Should be crossing its star right now.</p>}
-            <Link prefetch={false} href={planetHref(picked.toi)} className="mt-2 inline-block font-medium text-cyan-300 underline underline-offset-4">What is it like?</Link>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+              <button type="button" onClick={() => { if (flying) { controls.current.auto = { xyz: picked.xyz, id: picked.toi }; setPicked(null); } else setTarget({ ...view, at: picked.xyz, zoom: lyToZoom(40) }); }} className="font-medium text-cyan-300 underline underline-offset-4">Fly to it</button>
+              <Link prefetch={false} href={planetHref(picked.toi)} className="font-medium text-cyan-300 underline underline-offset-4">What is it like?</Link>
+            </div>
           </div>
         )}
       </div>
 
+      <button type="button" onClick={flying ? leave : launch} className="inline-flex items-center gap-2 rounded-lg bg-cyan-400 px-5 py-3 font-display text-base font-semibold text-space-950"><Rocket className="h-5 w-5" />{flying ? "Leave the spaceship" : "Take the spaceship"}</button>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Guided steps">
         {STEPS.map((s, i) => (
           <button key={s.title} type="button" aria-pressed={step === i} onClick={() => go(i)}
@@ -105,8 +116,8 @@ export function WorldsExplorer() {
               <div className="h-2.5 rounded-full" style={{ background: "linear-gradient(90deg,#F28C1A,#9EADC7,#21D9FA)" }} />
               <div className="mt-1 flex justify-between text-xs text-slate-400"><span>Probably a false alarm</span><span>Unsure</span><span>Probably a planet</span></div>
             </div>
-            <label className="block">Distance from Earth
-              <input type="range" min={0} max={1} step={0.005} value={view.zoom} aria-valuetext={`${num(Math.round(ly))} light-years`} onChange={(e) => zoom(Number(e.target.value))} className="mt-2 w-full accent-cyan-400" />
+            <label className="block">Stand further back
+              <input type="range" min={0} max={1} step={0.005} value={view.zoom} aria-valuetext={`${num(Math.round(ly))} light-years`} disabled={flying} onChange={(e) => zoom(Number(e.target.value))} className="mt-2 w-full accent-cyan-400" />
             </label>
             <p>The clumps aren&apos;t real clusters. They are the patches of sky NASA&apos;s TESS telescope has stared at the longest.</p>
           </div>

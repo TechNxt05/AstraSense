@@ -1,10 +1,10 @@
-stars.json is derived from:
+stars.json and catalog.json are derived from:
 
 1. HYG Database by David Nash, https://github.com/astronexus/HYG-Database
    Licensed CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
-   Changes: bright stars only, fewer columns, distances in light-years. stars.json is shared under the same licence.
+   Changes: bright stars only, fewer columns, distances in light-years. Both files are shared under the same licence.
 
-2. Constellation lines and names from d3-celestial, https://github.com/ofrohn/d3-celestial
+2. Constellation lines and names, and the Messier list, from d3-celestial, https://github.com/ofrohn/d3-celestial
 
 Copyright (c) 2015, Olaf Frohn
 All rights reserved.

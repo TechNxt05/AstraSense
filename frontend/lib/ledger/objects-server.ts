@@ -5,6 +5,7 @@ import { NAMES, key } from "../objects";
 
 export type ClearedRow = [des: string, removed: string, p: number | null];
 type N = number | null;
+export type OrbitFileRow = [des: string, epoch: number, e: number, a: number, i: number, node: number, peri: number, m0: number, doubt: N, listed: 0 | 1];
 export type VerdictRow = [toi: string, tic: number, disp: string, p: N, period: N, rp: N, teq: N, dist: N, tmag: N, ra: N, dec: N, depth: N, dur: N];
 
 /** Pages are made on first visit, so keep parsed files in memory between requests. Data only changes with a deploy. */
@@ -20,6 +21,7 @@ function read<T>(name: string): Promise<T> {
 export const asteroids = () => read<AsteroidData>("asteroids.json");
 export const cleared = () => read<{ rows: ClearedRow[] }>("cleared.json");
 export const planets = () => read<ExoData>("exoplanets.json");
+export const orbits = () => read<{ updated: string; rows: OrbitFileRow[] }>("orbits.json");
 export const verdicts = () => read<{ rows: VerdictRow[] }>("verdicts.json");
 
 export async function findAsteroid(slug: string): Promise<{ des: string; row?: AsteroidRow; removed?: ClearedRow; data: AsteroidData } | null> {

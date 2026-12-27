@@ -34,6 +34,15 @@ export default async function TonightPage() {
       </div>
 
       <WorldsTeaser />
+      <div className="grid gap-4 md:grid-cols-2">
+        {[["/sky", "What is that in the sky?", "Point your phone at any star or planet and find out. On a computer, drag and zoom."],
+          ["/solar-system", "Where are the risky asteroids?", "Watch every one on NASA's list move around the Sun, next to Earth."]].map(([href, title, text]) => (
+          <Link key={href} href={href} className="rounded-lg border border-space-700 bg-space-900/90 p-4 hover:border-cyan-400 md:p-5">
+            <span className="block font-display text-lg font-semibold text-white">{title}</span>
+            <span className="mt-1 block text-sm leading-relaxed text-slate-300">{text}</span>
+          </Link>
+        ))}
+      </div>
 
       <Panel title="Look something up" note="Saw an asteroid in the news? Curious about a possible planet? Get a plain answer.">
         <Lookup />

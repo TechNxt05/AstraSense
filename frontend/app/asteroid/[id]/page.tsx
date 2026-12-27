@@ -3,11 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Info } from "@/components/ledger/info";
 import { Answer, Fact, ShareButton } from "@/components/ledger/object-page";
+import { OrbitFigure } from "@/components/ledger/solar-explorer";
 import { SizeLineup } from "@/components/ledger/visuals";
 import { PageHeader, Panel } from "@/components/ledger/ui";
 import { inWords, outOf } from "@/lib/explain";
-import { findAsteroid, asteroids } from "@/lib/ledger/objects-server";
+import { asteroids, findAsteroid, orbits } from "@/lib/ledger/objects-server";
 import { day, num, oneIn, pct } from "@/lib/ledger/format";
+import type { OrbitRow } from "@/lib/orbit";
 import { NAMES, asteroidHref, asteroidName, danger, sizeStory } from "@/lib/objects";
 
 type Props = { params: Promise<{ id: string }> };
@@ -36,6 +38,8 @@ export default async function AsteroidObjectPage({ params }: Props) {
   const { des, row, removed, data } = hit;
   const name = asteroidName(des);
   const title = `Is asteroid ${name} dangerous?`;
+  const found = (await orbits()).rows.find((r) => r[0] === des);
+  const path = found && ([...found.slice(0, 8), row?.[6] ?? null, row?.[4] ?? null] as unknown as OrbitRow);
   const more = (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
       <ShareButton title={title} />
@@ -59,6 +63,12 @@ export default async function AsteroidObjectPage({ params }: Props) {
             {p !== null && <p>Before that happened, our sealed prediction gave it a {pct(p)} chance of being cleared within 30 days.</p>}
           </div>
         </Panel>
+      {path && (
+        <Panel title="Its path around the Sun" info={<Info id="solar_map" />} note="Where it is today. The blue ring is Earth's path. Drag to turn it.">
+          <OrbitFigure row={path} name={NAMES[des] ?? des} />
+          <p className="mt-3 text-sm leading-relaxed text-slate-300">Paths that look like they cross usually pass above or below each other. {removed ? "" : <Link href="/solar-system" className={link}>See all the risky asteroids moving together</Link>}</p>
+        </Panel>
+      )}
         {more}
       </div>
     );
@@ -87,6 +97,12 @@ export default async function AsteroidObjectPage({ params }: Props) {
         </dl>
       </Panel>
       {size !== null && size > 0 && <Panel title="How big is that?" info={<Info id="asteroid_size" />}><SizeLineup metres={size} name={des} /></Panel>}
+      {path && (
+        <Panel title="Its path around the Sun" info={<Info id="solar_map" />} note="Where it is today. The blue ring is Earth's path. Drag to turn it.">
+          <OrbitFigure row={path} name={NAMES[des] ?? des} />
+          <p className="mt-3 text-sm leading-relaxed text-slate-300">Paths that look like they cross usually pass above or below each other. {removed ? "" : <Link href="/solar-system" className={link}>See all the risky asteroids moving together</Link>}</p>
+        </Panel>
+      )}
       <Panel title="Will NASA clear it soon?" info={<Info id="clearance" />}>
         {p === null ? (
           <p className="max-w-2xl text-[15px] leading-relaxed text-slate-300">NASA listed it after our last weekly round, so we haven&apos;t predicted it yet. It will be in the next one. Nearly every new entry is cleared in the end.</p>

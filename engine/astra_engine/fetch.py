@@ -16,6 +16,7 @@ URLS = {
     "sentry": "https://ssd-api.jpl.nasa.gov/sentry.api",
     "sentry_removed": "https://ssd-api.jpl.nasa.gov/sentry.api?removed=1",
     "neo": "https://ssd-api.jpl.nasa.gov/sbdb_query.api?fields=pdes,H,first_obs&sb-group=neo",
+    "orbits": "https://ssd-api.jpl.nasa.gov/sbdb_query.api?fields=pdes,epoch,e,a,i,om,w,ma,condition_code&sb-group=neo&full-prec=1",
     "toi": "https://exofop.ipac.caltech.edu/tess/download_toi.php?sort=toi&output=csv",
 }
 

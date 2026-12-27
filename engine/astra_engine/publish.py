@@ -68,6 +68,28 @@ def scored(ledger: Ledger) -> dict[str, dict]:
     return out
 
 
+def orbits(raw: dict, listed, cleared, now: datetime, folder: Path = SITE_DATA) -> int:
+    """Paths around the Sun, for drawing only. No prediction uses this file."""
+    at = {f: i for i, f in enumerate(raw["fields"])}
+    listed, cleared, rows = set(listed), set(cleared), []
+    for r in raw["data"]:
+        des = r[at["pdes"]]
+        if des not in listed and des not in cleared:
+            continue
+        try:
+            epoch, e, a, i, om, w, ma = (float(r[at[k]]) for k in ("epoch", "e", "a", "i", "om", "w", "ma"))
+        except (TypeError, ValueError):
+            continue
+        if not (0 <= e < 1 and a > 0):
+            continue  # not a closed path
+        doubt = r[at["condition_code"]]
+        rows.append([des, epoch, *(_num(v, 8) for v in (e, a, i, om, w, ma)), int(doubt) if str(doubt).isdigit() else None, 1 if des in listed else 0])
+    if len(rows) < 0.8 * len(listed):
+        raise ValueError(f"only {len(rows)} usable orbits for {len(listed)} listed asteroids")
+    write("orbits.json", {"updated": iso(now), "columns": ["des", "epoch_jd", "e", "a_au", "i", "node", "peri", "mean_anomaly", "uncertainty", "listed"], "rows": rows}, folder)
+    return len(rows)
+
+
 def build(ledger: Ledger, data: dict, now: datetime, errors: dict[str, str], folder: Path = SITE_DATA) -> None:
     outcomes, chain = ledger.outcomes(), ledger.chain()
     cards = models.cards()

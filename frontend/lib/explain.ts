@@ -148,6 +148,22 @@ export const EXPLAIN = {
     why: "From home, stars look painted on a dome. Flying out shows that constellations are only a trick of our viewpoint, and how tiny the part of the galaxy we have searched for planets is.",
   },
 
+  sky_view: {
+    title: "The sky map",
+    what: "Your phone knows which way it is facing, and we know where everything in the sky is at this minute. Putting the two together tells you what you're pointing at. Planets and the Moon are worked out live, and star positions come from a catalogue.",
+    why: "That bright dot might be Jupiter, not a star. Phone compasses can be off by 10 degrees or more, about the width of your fist held at arm's length, so check against something you recognise.",
+  },
+  solar_map: {
+    title: "The Solar System map",
+    what: "Each dot is an asteroid on NASA's risk list, placed where its path around the Sun puts it on that date. Almost all of them spend their time far from Earth.",
+    why: "Paths that look like they cross usually don't. One may pass far above the other, or the two may be there months apart. The drawing can be wrong by about 15 million km, so only NASA's own numbers can say how close a pass will be.",
+  },
+  spaceship: {
+    title: "Your spaceship",
+    what: "It flies far faster than light, which no real ship can do. We cheat because space is so empty: Voyager 1, one of the fastest things ever launched, needs about 17,600 years to cover one light-year.",
+    why: "It's the quickest way to feel how far apart stars are. Even at this speed, the nearest ones take a moment to reach.",
+  },
+
   // ---- observing
   transit: {
     title: "Transit (the dip)",
@@ -252,9 +268,9 @@ export type ExplainId = keyof typeof EXPLAIN;
 export const CHAPTERS: Array<{ id: string; title: string; intro: string; items: ExplainId[] }> = [
   { id: "idea", title: "The basic idea", intro: "Start here. Everything else builds on these.", items: ["prediction", "probability", "ai_model", "average", "noaa", "answered"] },
   { id: "sun", title: "The Sun and space weather", intro: "What we predict every single day.", items: ["space_weather", "sun_photo", "flare_m", "flare_x", "storm", "utc"] },
-  { id: "asteroids", title: "Asteroids", intro: "Why most scary headlines fade away.", items: ["sentry", "clearance", "impact_chance", "asteroid_size", "possible_years", "last_seen"] },
-  { id: "planets", title: "Planets around other stars", intro: "Thousands of possible worlds waiting for a verdict.", items: ["candidate", "planet", "radius", "orbit", "temperature", "distance", "magnitude", "map3d"] },
-  { id: "observing", title: "Observing it yourself", intro: "For the Observe tonight page.", items: ["transit", "dimming", "timing_error", "height", "telescope"] },
+  { id: "asteroids", title: "Asteroids", intro: "Why most scary headlines fade away.", items: ["sentry", "clearance", "impact_chance", "asteroid_size", "possible_years", "last_seen", "solar_map"] },
+  { id: "planets", title: "Planets around other stars", intro: "Thousands of possible worlds waiting for a verdict.", items: ["candidate", "planet", "radius", "orbit", "temperature", "distance", "magnitude", "map3d", "spaceship"] },
+  { id: "observing", title: "Observing it yourself", intro: "For the Observe tonight page.", items: ["sky_view", "transit", "dimming", "timing_error", "height", "telescope"] },
   { id: "scores", title: "How we are graded", intro: "Reading the Scoreboard.", items: ["brier", "compared", "calibration", "live", "backtest", "versions"] },
   { id: "trust", title: "Why you can trust it", intro: "How we stop ourselves from cheating.", items: ["ledger", "sha256", "chain", "timestamp"] },
   { id: "spacecraft", title: "The spacecraft lab", intro: "A side experiment with real spacecraft readings.", items: ["telemetry", "detectors", "detector_scores"] },

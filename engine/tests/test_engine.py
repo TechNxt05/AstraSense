@@ -210,3 +210,15 @@ def test_site_keeps_cleared_and_newly_listed_objects(tmp_path):
     assert [(r[0], r[1]) for r in site["new"]] == [("2026 ZZ", None)]
     # An object NASA put back on the list must not also be reported as cleared.
     assert json.loads((tmp_path / "data" / "cleared.json").read_text(encoding="utf-8"))["rows"] == [["2024 AA", "2026-01-02", 0.4]]
+
+
+def test_orbits_keep_only_usable_known_asteroids(tmp_path):
+    raw = {"fields": ["pdes", "epoch", "e", "a", "i", "om", "w", "ma", "condition_code"], "data": [
+        ["A", "2461200.5", ".22", "1.4", "10", "304", "178", "62", "0"], ["B", "2461200.5", "0.5", "2", "1", "2", "3", "4", None],
+        ["HYPERBOLIC", "2461200.5", "1.2", "-2", "1", "2", "3", "4", "0"], ["BLANK", "2461200.5", None, "2", "1", "2", "3", "4", "0"],
+        ["STRANGER", "2461200.5", "0.5", "2", "1", "2", "3", "4", "0"]]}
+    assert publish.orbits(raw, ["A"], ["B", "HYPERBOLIC", "BLANK"], NOW, tmp_path) == 2
+    rows = json.loads((tmp_path / "orbits.json").read_text())["rows"]
+    assert [(r[0], r[8], r[9]) for r in rows] == [("A", 0, 1), ("B", None, 0)]
+    with pytest.raises(ValueError):  # a half-empty download must not replace a good file
+        publish.orbits(raw, ["A", "C", "D"], [], NOW, tmp_path)

@@ -10,6 +10,7 @@ import traceback
 from datetime import datetime, timezone
 
 from . import publish
+from .fetch import get_json
 from .ledger import Ledger
 from .streams import asteroids, exoplanets, space_weather
 
@@ -74,6 +75,12 @@ def main() -> int:
     stream("asteroids", run_asteroids)
     stream("exoplanets", run_exoplanets)
     publish.build(ledger, data, clock(), errors)
+    if "asteroids" in data:  # pictures only, so a failure here keeps yesterday's file and is not a failed run
+        try:
+            d = data["asteroids"]
+            print(f"[orbits] {publish.orbits(get_json('orbits'), d['sentry'].index, d['removed'].index, clock())} paths")
+        except Exception as exc:
+            print(f"::warning::orbits not refreshed: {exc}")
     print("chain:", ledger.verify() or "intact")
     return 1 if errors else 0
 

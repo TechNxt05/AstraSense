@@ -16,7 +16,9 @@ flares, risky asteroids and possible planets. When NASA and NOAA publish the ans
 | Page | What you can do there |
 |---|---|
 | [Tonight](https://astra-sense.vercel.app) | See the latest predictions and look up any asteroid or planet candidate |
-| [Fly through in 3D](https://astra-sense.vercel.app/worlds) | Leave Earth, watch Orion fall apart, and see which possible planets are crossing their stars right now |
+| [Fly through in 3D](https://astra-sense.vercel.app/worlds) | Leave Earth, watch Orion fall apart, and see which possible planets are crossing their stars right now. Take the spaceship: arrow keys on a PC, a thumb stick on a phone |
+| [Point at the sky](https://astra-sense.vercel.app/sky) | Point your phone at the sky, or drag and zoom on a PC, to see which planets, moons, stars and nebulae are there. Tap one for its picture and story |
+| [Asteroids in motion](https://astra-sense.vercel.app/solar-system) | Every asteroid on NASA's risk list moving around the Sun next to Earth |
 | [Start here](https://astra-sense.vercel.app/learn) | Every term explained from zero. The same text is behind the "i" buttons |
 | [Scoreboard](https://astra-sense.vercel.app/scoreboard) | How right or wrong the models have been, live results and backtests kept apart |
 | [Observe tonight](https://astra-sense.vercel.app/observe) | Possible planets you could measure from your city with your telescope |
@@ -80,4 +82,5 @@ The next nightly run uses it. Old predictions stay scored under the model that m
 - Not affiliated with NASA or NOAA, and not for safety decisions.
 
 Data: NOAA SWPC, NASA/JPL CNEOS, ExoFOP-TESS, GFZ Potsdam Kp index (CC BY 4.0), Telemanom, NASA/SDO images, HYG star database
-(CC BY-SA 4.0), d3-celestial constellation lines (BSD). See [star data credits](frontend/public/sky/CREDITS.txt).
+(CC BY-SA 4.0), d3-celestial constellation lines and Messier list (BSD), Digitized Sky Survey photos served by CDS, Wikipedia summaries and pictures,
+positions from Astronomy Engine (MIT). See [star data credits](frontend/public/sky/CREDITS.txt).

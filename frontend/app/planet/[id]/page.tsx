@@ -35,6 +35,7 @@ export default async function PlanetObjectPage({ params }: Props) {
   const [period, rp, teq, dist, mag] = open ? [open[9], open[13], open[14], open[15], open[6]] : [verdict![4], verdict![5], verdict![6], verdict![7], verdict![8]];
   const p = open ? open[2] : verdict![3];
   const [depth, hours] = open ? [open[12], open[11]] : [verdict![11], verdict![12]];
+  const onMap = Boolean(dist) && (open ? open[4] !== null : v?.real && verdict![9] !== null);
   const ly = dist ? dist * 3.2616 : null;
   const orbits = period ? 365.25 / period : 0;
   return (
@@ -81,6 +82,7 @@ export default async function PlanetObjectPage({ params }: Props) {
       )}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <ShareButton title={title} />
+        {onMap && <Link href={`/sky?find=TOI-${toi}`} className={`${link} text-sm`}>Find its star in the sky</Link>}
         <Link href="/exoplanet" className={`${link} text-sm`}>See all planet candidates</Link>
         <a className={`${link} text-sm`} href={`https://exofop.ipac.caltech.edu/tess/target.php?id=${tic}`}>See the astronomers&apos; notes</a>
       </div>

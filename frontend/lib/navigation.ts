@@ -1,5 +1,5 @@
 import {
-  Activity, BookOpen, Compass, FlaskConical, Gauge, Globe2, Moon, Orbit, Rocket, Satellite, Settings, ShieldCheck,
+  Activity, Binoculars, BookOpen, Compass, FlaskConical, Gauge, Globe2, Moon, Orbit, Rocket, Satellite, Settings, ShieldCheck,
   Sparkles, Sun, Telescope, Trophy, type LucideIcon,
 } from "lucide-react";
 
@@ -19,6 +19,8 @@ const LAB = Boolean(process.env.NEXT_PUBLIC_API_BASE_URL);
 const ALL_ITEMS: Array<NavItem & { lab?: boolean }> = [
   { id: "tonight", label: "Tonight's predictions", shortLabel: "Tonight", href: "/", icon: Moon, section: "core" },
   { id: "worlds", label: "Fly through in 3D", shortLabel: "3D star map", href: "/worlds", icon: Rocket, section: "core" },
+  { id: "sky", label: "Point at the sky", shortLabel: "Sky map, stars, constellations", href: "/sky", icon: Binoculars, section: "core" },
+  { id: "solar-system", label: "Asteroids in motion", shortLabel: "Solar System", href: "/solar-system", icon: Globe2, section: "core" },
   { id: "learn", label: "Start here", shortLabel: "Help, meaning, glossary", href: "/learn", icon: BookOpen, section: "core" },
   { id: "scoreboard", label: "Scoreboard", shortLabel: "Scoreboard", href: "/scoreboard", icon: Trophy, section: "core" },
   { id: "observe", label: "Observe tonight", shortLabel: "Observe", href: "/observe", icon: Telescope, section: "core" },
