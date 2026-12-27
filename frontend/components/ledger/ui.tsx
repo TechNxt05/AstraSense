@@ -10,22 +10,26 @@ export function PageHeader({ title, children }: { title: string; children: React
   );
 }
 
-export function Panel({ title, note, children, className }: { title?: string; note?: ReactNode; children: ReactNode; className?: string }) {
+export function Panel({ title, info, note, children, className }: { title?: string; info?: ReactNode; note?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={cn("min-w-0 rounded-lg border border-space-700 bg-space-900/90 p-4 md:p-5", className)}>
-      {title && <h2 className="font-display text-base font-semibold text-white">{title}</h2>}
+      {title && (
+        <div className="flex items-center gap-2">
+          <h2 className="font-display text-base font-semibold text-white">{title}</h2>
+          {info}
+        </div>
+      )}
       {note && <p className="mt-1 max-w-2xl text-sm text-slate-400">{note}</p>}
       <div className={title ? "mt-4" : undefined}>{children}</div>
     </section>
   );
 }
 
-export function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
+export function Stat({ label, value, info }: { label: string; value: string; info?: ReactNode }) {
   return (
     <div>
-      <div className="text-sm text-slate-400">{label}</div>
+      <div className="flex items-center gap-2 text-sm text-slate-400">{label}{info}</div>
       <div className="mt-0.5 font-display text-2xl font-semibold text-white">{value}</div>
-      {detail && <div className="text-xs text-slate-400">{detail}</div>}
     </div>
   );
 }

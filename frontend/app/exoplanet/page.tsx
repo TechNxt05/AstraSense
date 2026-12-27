@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { Info, Th } from "@/components/ledger/info";
 import { Pager } from "@/components/ledger/pager";
-import { PageHeader, Panel, control, td, th } from "@/components/ledger/ui";
+import { PageHeader, Panel, control, td } from "@/components/ledger/ui";
 import { useExoplanets } from "@/lib/ledger/client";
 import { num, pct } from "@/lib/ledger/format";
 
@@ -40,6 +41,7 @@ export default function ExoplanetPage() {
         </p>
       </PageHeader>
       <Panel title={data ? `${num(data.rows.length)} candidates without a verdict` : isError ? "The candidate list didn't load" : "Loading candidates"}
+        info={<Info id="candidate" />}
         note={isError ? "Refresh the page to try again." : undefined}>
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <input type="search" className={control} placeholder="TOI or TIC number" aria-label="Search by TOI or TIC number" value={query}
@@ -52,7 +54,7 @@ export default function ExoplanetPage() {
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="border-b border-space-700"><tr>
-              <th className={th}>Candidate</th><th className={th}>Real planet</th><th className={th}>Radius (Earth = 1)</th><th className={th}>Orbit</th><th className={th}>Temperature</th><th className={th}>Distance</th><th className={th}>Star brightness</th>
+              <Th>Candidate</Th><Th info="planet">Real planet</Th><Th info="radius">Radius (Earth = 1)</Th><Th info="orbit">Orbit</Th><Th info="temperature">Temperature</Th><Th info="distance">Distance</Th><Th info="magnitude">Star brightness</Th>
             </tr></thead>
             <tbody className="divide-y divide-space-800">
               {rows.slice(page * SIZE, (page + 1) * SIZE).map((r) => (

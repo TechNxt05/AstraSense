@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { PageHeader, Panel, control, td, th } from "@/components/ledger/ui";
+import { Info, Th } from "@/components/ledger/info";
+import { PageHeader, Panel, control, td } from "@/components/ledger/ui";
 import { fromJd, nextNight, transitTonight, type TransitEvent } from "@/lib/astro";
 import { CITIES, type City } from "@/lib/cities";
 import { useExoplanets } from "@/lib/ledger/client";
@@ -66,11 +67,14 @@ export default function ObservePage() {
               {CITIES.map((c) => <option key={c.name}>{c.name}</option>)}
             </select>
           </label>
-          <label className="text-sm text-slate-300">Telescope
+          <div className="flex max-w-full items-end gap-2">
+          <label className="min-w-0 text-sm text-slate-300">Telescope
             <select className={`${control} mt-1 block max-w-full`} value={scope} onChange={(e) => setScope(e.target.value as Scope)}>
               {Object.entries(SCOPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
             </select>
           </label>
+          <span className="pb-2"><Info id="telescope" /></span>
+          </div>
           <button type="button" onClick={locate} className={`${control} hover:border-cyan-400`}>Use my location</button>
         </div>
         <p className="mt-2 text-xs text-slate-400">{geoError || "Your location stays in this browser."}</p>
@@ -91,7 +95,7 @@ export default function ObservePage() {
                   <div className="mt-4 overflow-x-auto">
                     <table className="w-full">
                       <thead className="border-b border-space-700"><tr>
-                        <th className={th}>Candidate</th><th className={th}>Dip starts</th><th className={th}>Middle</th><th className={th}>Ends</th><th className={th}>Timing error</th><th className={th}>Lowest height</th><th className={th}>Star</th><th className={th}>Dimming</th><th className={th}>Real planet</th>
+                        <Th info="candidate">Candidate</Th><Th info="transit">Dip starts</Th><Th>Middle</Th><Th>Ends</Th><Th info="timing_error">Timing error</Th><Th info="height">Lowest height</Th><Th info="magnitude">Star</Th><Th info="dimming">Dimming</Th><Th info="planet">Real planet</Th>
                       </tr></thead>
                       <tbody className="divide-y divide-space-800">
                         {picks.slice(0, 40).map(({ r, e }) => (
@@ -114,7 +118,7 @@ export default function ObservePage() {
             )}
         </div>
       </Panel>
-      <Panel title="Before you go out">
+      <Panel title="Before you go out" info={<Info id="transit" />}>
         <p className="max-w-3xl text-sm leading-relaxed text-slate-300">
           Start an hour before the dip and stay an hour after. Moonlight and weather aren&apos;t considered here. Telescope limits are
           rules of thumb. To submit real measurements, see the{" "}

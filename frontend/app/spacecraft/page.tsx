@@ -11,6 +11,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { TelemetryResults, useTelemetryResults } from "@/components/ledger/telemetry-results";
+import { Info } from "@/components/ledger/info";
 import { API_ENABLED } from "@/lib/api/client";
 import { ModuleStatusBadge } from "@/components/shared/status-badge";
 import {
@@ -64,9 +65,12 @@ export default function SpacecraftPage() {
               MODULE 01 // NASA SMAP & MSL TELEMANOM
             </span>
           </div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-white">
-            Spacecraft Telemetry Intelligence
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-white">
+              Spacecraft Telemetry Intelligence
+            </h1>
+            <Info id="telemetry" />
+          </div>
           <p className="mt-1 text-sm text-slate-400">
             Time-series anomaly detection and diagnostic evaluation on
             anonymized NASA SMAP & MSL spacecraft channels.
@@ -178,7 +182,7 @@ export default function SpacecraftPage() {
 
           <div className="rounded-md border border-space-700 bg-space-900/85 p-4">
             <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-              Statistical Detectors
+              Statistical Detectors <Info id="detectors" />
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {(

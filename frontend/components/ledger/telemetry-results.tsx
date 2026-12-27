@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState, type PointerEvent } from "react";
+import { Info } from "./info";
 import { Panel, control, td, th } from "./ui";
 import { SERIES } from "./odds";
 
@@ -65,7 +66,7 @@ export function TelemetryResults({ data, channel, onChannel }: { data: Telemetry
   const percent = (v: number) => `${(v * 100).toFixed(1)}%`;
   return (
     <div className="space-y-6">
-      <Panel title="Which detector works best?" note={`Same threshold rule for all, channels tested: ${Object.keys(data.channels).length}. Precision is the share of alarms that were real.`}>
+      <Panel title="Which detector works best?" info={<Info id="detector_scores" />} note={`Same threshold rule for all, channels tested: ${Object.keys(data.channels).length}. Precision is the share of alarms that were real.`}>
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="border-b border-space-700"><tr>{["Detector", "Anomalies caught", "Alarms raised", "Precision", "F1", "Normal data flagged"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
@@ -81,7 +82,7 @@ export function TelemetryResults({ data, channel, onChannel }: { data: Telemetry
           </table>
         </div>
       </Panel>
-      <Panel title={`Channel ${id}, ${c.mission}`} note="Red bands are anomalies labelled by NASA. A score above the dashed line (1.0) is an alarm.">
+      <Panel title={`Channel ${id}, ${c.mission}`} info={<Info id="telemetry" />} note="Red bands are anomalies labelled by NASA. A score above the dashed line (1.0) is an alarm.">
         <div className="mb-4 flex flex-wrap gap-3">
           <select className={control} aria-label="Channel" value={id} onChange={(e) => onChannel(e.target.value)}>
             {Object.keys(data.channels).map((k) => <option key={k}>{k}</option>)}

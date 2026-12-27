@@ -1,3 +1,4 @@
+import { Info } from "./info";
 import { pct } from "@/lib/ledger/format";
 
 export const SERIES = { ours: "#0EA5C4", noaa: "#D97706", average: "#94A3B8" };
@@ -38,9 +39,9 @@ export function OddsTrack({ ours, noaa, average }: { ours: number; noaa: number 
 export function OddsLegend() {
   return (
     <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-300">
-      <li className="flex items-center gap-2"><span className="h-3 w-3 rounded-full" style={{ background: SERIES.ours }} />Our model</li>
-      <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rotate-45" style={{ background: SERIES.noaa }} />NOAA forecast</li>
-      <li className="flex items-center gap-2"><span className="h-3.5 w-0.5" style={{ background: SERIES.average }} />Past-year average</li>
+      <li className="flex items-center gap-2"><span className="h-3 w-3 rounded-full" style={{ background: SERIES.ours }} />Our model<Info id="ai_model" /></li>
+      <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rotate-45" style={{ background: SERIES.noaa }} />NOAA forecast<Info id="noaa" /></li>
+      <li className="flex items-center gap-2"><span className="h-3.5 w-0.5" style={{ background: SERIES.average }} />Past-year average<Info id="average" /></li>
     </ul>
   );
 }

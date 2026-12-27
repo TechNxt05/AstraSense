@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Info, Th } from "@/components/ledger/info";
 import { Pager } from "@/components/ledger/pager";
-import { PageHeader, Panel, control, td, th } from "@/components/ledger/ui";
+import { PageHeader, Panel, control, td } from "@/components/ledger/ui";
 import { useAsteroids } from "@/lib/ledger/client";
 import { day, num, oneIn, pct } from "@/lib/ledger/format";
 
@@ -36,7 +37,7 @@ export default function AsteroidPage() {
       {isError && <Panel><p className="text-sm text-amber-300">The asteroid list didn&apos;t load. Refresh the page to try again.</p></Panel>}
       {data && (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
-          <Panel title={`Clearance odds until ${day(data.horizon_end)}`} note={`An average object has ${pct(data.base_rate)}. ${data.early_hits} from this round cleared so far.`}>
+          <Panel title={`Clearance odds until ${day(data.horizon_end)}`} info={<Info id="sentry" />} note={`An average object has ${pct(data.base_rate)}. ${data.early_hits} from this round cleared so far.`}>
             <div className="mb-3 flex flex-wrap gap-3">
               <input type="search" className={control} placeholder="Search, e.g. 2026 YL2" aria-label="Search asteroids" value={query}
                 onChange={(e) => { setQuery(e.target.value); setPage(0); }} />
@@ -49,7 +50,7 @@ export default function AsteroidPage() {
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead className="border-b border-space-700"><tr>
-                  <th className={th}>Object</th><th className={th}>Clears in 30 days</th><th className={th}>Size</th><th className={th}>Impact chance (NASA)</th><th className={th}>Possible years</th><th className={th}>Last seen</th>
+                  <Th>Object</Th><Th info="clearance">Clears in 30 days</Th><Th info="asteroid_size">Size</Th><Th info="impact_chance">Impact chance (NASA)</Th><Th info="possible_years">Possible years</Th><Th info="last_seen">Last seen</Th>
                 </tr></thead>
                 <tbody className="divide-y divide-space-800">
                   {rows.slice(page * SIZE, (page + 1) * SIZE).map((r) => (
@@ -68,7 +69,7 @@ export default function AsteroidPage() {
             </div>
             <Pager page={page} pages={Math.ceil(rows.length / SIZE)} onPage={setPage} />
           </Panel>
-          <Panel title="Recently cleared" className="self-start">
+          <Panel title="Recently cleared" info={<Info id="clearance" />} className="self-start">
             <ul className="space-y-2 text-sm">
               {data.recently_cleared.map(([d, when]) => (
                 <li key={d} className="flex justify-between gap-3"><span className="text-white">{d}</span><span className="text-slate-400">{day(when, false)}</span></li>

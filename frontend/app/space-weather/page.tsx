@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Info, Th } from "@/components/ledger/info";
 import { OddsLegend, OddsTrack } from "@/components/ledger/odds";
-import { PageHeader, Panel, td, th } from "@/components/ledger/ui";
+import { PageHeader, Panel, td } from "@/components/ledger/ui";
+import { inWords, outOf } from "@/lib/explain";
 import { day, pct, utc } from "@/lib/ledger/format";
 import { getSpaceWeather } from "@/lib/ledger/server";
 import type { SpacePrediction } from "@/lib/ledger/types";
@@ -28,12 +30,15 @@ export default async function SpaceWeatherPage() {
         </p>
       </PageHeader>
       {latest && (
-        <Panel title={`Forecast for ${day(latest.date)}`} note={`Sealed ${utc(latest.issued_at)}.`}>
+        <Panel title={`Forecast for ${day(latest.date)}`} info={<Info id="utc" />} note={`Sealed ${utc(latest.issued_at)}.`}>
           <OddsLegend />
           <div className="mt-4 divide-y divide-space-700">
             {latest.q.map((q) => (
               <div key={q.id} className="grid items-center gap-x-8 gap-y-2 py-4 md:grid-cols-[1fr_5rem_1fr]">
-                <h3 className="text-sm text-slate-200">{questions[q.id]}</h3>
+                <div>
+                  <div className="flex items-start gap-2"><h3 className="text-sm text-slate-200">{questions[q.id]}</h3><Info id={q.id} /></div>
+                  <p className="mt-1 text-sm text-slate-400">{inWords(q.p)}: {outOf(q.p)} days like this.</p>
+                </div>
                 <span className="font-display text-2xl font-semibold text-white">{pct(q.p)}</span>
                 <OddsTrack ours={q.p} noaa={q.ref.noaa} average={q.ref.climatology} />
               </div>
@@ -41,10 +46,10 @@ export default async function SpaceWeatherPage() {
           </div>
         </Panel>
       )}
-      <Panel title="Every forecast so far" note="Our odds / NOAA's odds, then what happened.">
+      <Panel title="Every forecast so far" info={<Info id="probability" />} note="Our odds / NOAA's odds, then what really happened. Open means the answer isn't in yet.">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="border-b border-space-700"><tr><th className={th}>Day (UTC)</th><th className={th}>M-class flare</th><th className={th}>X-class flare</th><th className={th}>Geomagnetic storm</th></tr></thead>
+            <thead className="border-b border-space-700"><tr><Th info="utc">Day (UTC)</Th><Th info="flare_m">M-class flare</Th><Th info="flare_x">X-class flare</Th><Th info="storm">Geomagnetic storm</Th></tr></thead>
             <tbody className="divide-y divide-space-800">
               {[...rounds].reverse().map((r) => (
                 <tr key={r.round_id}>
@@ -59,7 +64,7 @@ export default async function SpaceWeatherPage() {
           </table>
         </div>
       </Panel>
-      <Panel title="Is the NOAA comparison fair?">
+      <Panel title="Is the NOAA comparison fair?" info={<Info id="noaa" />}>
         <p className="max-w-3xl text-sm leading-relaxed text-slate-300">
           Not perfectly. We normally run around 21:00 UTC and use the newest NOAA bulletin at that moment, which was written
           hours earlier, so we know slightly more about the day. NOAA publishes M-class and X-class odds separately; we combine

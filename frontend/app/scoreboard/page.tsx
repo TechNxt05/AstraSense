@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { Info, Th } from "@/components/ledger/info";
 import { Reliability } from "@/components/ledger/reliability";
-import { PageHeader, Panel, td, th } from "@/components/ledger/ui";
+import { PageHeader, Panel, td } from "@/components/ledger/ui";
 import { day, num, pct } from "@/lib/ledger/format";
 import { getScoreboard } from "@/lib/ledger/server";
 import type { Comparison, ScoreSummary, TargetId } from "@/lib/ledger/types";
@@ -44,14 +45,14 @@ function ScoreTable({ get }: { get: (id: TargetId) => ScoreSummary }) {
     <div className="overflow-x-auto">
       <table className="w-full">
         <thead className="border-b border-space-700">
-          <tr><th className={th}>Question</th><th className={th}>Answered</th><th className={th}>Happened</th><th className={th}>Brier error</th><th className={th}>Compared with</th></tr>
+          <tr><Th>Question</Th><Th info="answered">Answered</Th><Th>Happened</Th><Th info="brier">Brier error</Th><Th info="compared">Compared with</Th></tr>
         </thead>
         <tbody className="divide-y divide-space-800 align-top">
           {TARGETS.map(({ id, name }) => {
             const s = get(id);
             return (
               <tr key={id}>
-                <td className={`${td} font-medium text-white`}>{name}</td>
+                <td className={`${td} font-medium text-white`}><span className="inline-flex items-center gap-2">{name}<Info id={id} /></span></td>
                 <td className={td}>{num(s.n)}</td>
                 <td className={td}>{num(s.events)}</td>
                 <td className={td}>{s.brier?.toFixed(4) ?? "–"}</td>
@@ -71,12 +72,12 @@ export default async function ScoreboardPage() {
     <div className="mx-auto max-w-6xl space-y-8">
       <PageHeader title="Scoreboard">
         <p>
-          Lower Brier error is better: it punishes confident mistakes and rewards honest odds. We don&apos;t call a result
-          until at least {b.min_n} predictions have been answered.
+          This is our report card. &quot;Brier error&quot; is a penalty for being wrong, so lower is better. We don&apos;t call a
+          result until at least {b.min_n} predictions have been answered.
         </p>
       </PageHeader>
 
-      <Panel title="Live score" note="Only predictions sealed before the answer existed. Solar questions are answered daily, planets when astronomers publish a verdict, asteroids after each 30-day window closes.">
+      <Panel title="Live score" info={<Info id="live" />} note="Only predictions sealed before the answer existed. Solar questions are answered daily, planets when astronomers publish a verdict, asteroids after each 30-day window closes.">
         <ScoreTable get={(id) => b.live[id]} />
       </Panel>
 
@@ -86,7 +87,7 @@ export default async function ScoreboardPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="border-b border-space-700"><tr><th className={th}>Prediction</th><th className={th}>We said</th><th className={th}>Result</th><th className={th}>Evidence</th></tr></thead>
+              <thead className="border-b border-space-700"><tr><Th>Prediction</Th><Th info="probability">We said</Th><Th>Result</Th><Th>Evidence</Th></tr></thead>
               <tbody className="divide-y divide-space-800">
                 {b.recent.map((r) => (
                   <tr key={r.round_id + r.id}>
@@ -105,19 +106,20 @@ export default async function ScoreboardPage() {
         )}
       </Panel>
 
-      <Panel title="Backtest, not live" note="How each model did on past years kept out of its training. Backtests are easier than real forecasting, and neighbouring days resemble each other, so treat this as a promise and the live score as the proof.">
+      <Panel title="Backtest, not live" info={<Info id="backtest" />} note="How each model did on past years kept out of its training. Backtests are easier than real forecasting, and neighbouring days resemble each other, so treat this as a promise and the live score as the proof.">
         <ScoreTable get={(id) => b.models[id].backtest} />
-        <div className="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 flex items-center gap-2"><h3 className="font-medium text-white">Were the odds honest?</h3><Info id="calibration" /></div>
+        <div className="mt-4 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
           {TARGETS.map(({ id, name }) => (
             <div key={id}>
-              <h3 className="mb-2 text-sm font-medium text-white">{name}</h3>
+              <h4 className="mb-2 text-sm text-slate-300">{name}</h4>
               <Reliability data={b.models[id].backtest} label={name} />
             </div>
           ))}
         </div>
       </Panel>
 
-      <Panel title="The models">
+      <Panel title="The models" info={<Info id="versions" />}>
         <dl className="space-y-5">
           {TARGETS.map(({ id, name }) => {
             const m = b.models[id];

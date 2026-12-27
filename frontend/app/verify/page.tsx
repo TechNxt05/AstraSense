@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { PageHeader, Panel, td, th } from "@/components/ledger/ui";
+import { Info, Th } from "@/components/ledger/info";
+import { PageHeader, Panel, td } from "@/components/ledger/ui";
 import { num, utc } from "@/lib/ledger/format";
 import type { ChainEntry } from "@/lib/ledger/types";
 
@@ -49,7 +50,7 @@ export default function VerifyPage() {
           matches the chain. Changing one digit in any old prediction would break every link after it.
         </p>
       </PageHeader>
-      <Panel>
+      <Panel title="Check it yourself" info={<Info id="chain" />}>
         <button type="button" onClick={run} disabled={state === "running"}
           className="rounded-md bg-cyan-400 px-4 py-2.5 text-sm font-semibold text-space-950 hover:bg-cyan-300 disabled:opacity-60">
           {state === "running" ? "Checking" : "Check every file now"}
@@ -61,7 +62,7 @@ export default function VerifyPage() {
         {results.length > 0 && (
           <div className="mt-4 overflow-x-auto">
             <table className="w-full">
-              <thead className="border-b border-space-700"><tr><th className={th}>Round</th><th className={th}>Predictions</th><th className={th}>Sealed</th><th className={th}>SHA-256</th><th className={th}>Check</th></tr></thead>
+              <thead className="border-b border-space-700"><tr><Th>Round</Th><Th info="prediction">Predictions</Th><Th info="utc">Sealed</Th><Th info="sha256">SHA-256</Th><Th>Check</Th></tr></thead>
               <tbody className="divide-y divide-space-800">
                 {[...results].reverse().slice(0, 100).map(({ entry, ok }) => (
                   <tr key={entry.seq}>
@@ -77,7 +78,7 @@ export default function VerifyPage() {
           </div>
         )}
       </Panel>
-      <Panel title="What this does and doesn't prove">
+      <Panel title="What this does and doesn't prove" info={<Info id="timestamp" />}>
         <div className="max-w-3xl space-y-3 text-sm leading-relaxed text-slate-300">
           <p>This check proves the files are consistent with each other. It can&apos;t prove when they were written, because someone could rebuild the whole chain.</p>
           <p>Time comes from outside: every nightly update is a public GitHub commit, and the chain&apos;s fingerprint is submitted to OpenTimestamps, which anchors it in the Bitcoin blockchain. The first rounds, sealed before the site went public, only have the time of their first public commit.</p>
