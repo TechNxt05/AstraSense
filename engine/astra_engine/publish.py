@@ -1,0 +1,137 @@
+"""Build the small JSON files the website reads. Everything here can be rebuilt from the ledger."""
+from __future__ import annotations
+
+import json
+from datetime import datetime
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from . import models, score
+from .config import SITE_DATA
+from .feeds import designation_date
+from .ledger import Ledger, iso
+from .streams import asteroids, exoplanets, space_weather
+
+
+def write(name: str, obj, folder: Path = SITE_DATA) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(obj, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    (folder / name).write_bytes((text + "\n").encode("utf-8"))
+
+
+def _num(v, digits=4):
+    if v is None or not np.isfinite(v):
+        return None
+    return float(f"{float(v):.{digits}g}")
+
+
+def scored(ledger: Ledger) -> dict[str, dict]:
+    """Join outcomes to sealed predictions. Asteroid rounds count only once closed, or the early
+    clearances would arrive before the 'not cleared' cases and flatter the score."""
+    out = {k: {"p": [], "y": [], "refs": {}} for k in ["flare_m", "flare_x", "storm", "clearance", "planet"]}
+
+    def add(key, p, y, refs):
+        o = out[key]
+        o["p"].append(p)
+        o["y"].append(y)
+        for name, v in refs.items():
+            o["refs"].setdefault(name, []).append(v)
+
+    outcomes = ledger.outcomes()
+    cleared: dict[str, set] = {}
+    for o in outcomes:
+        if o["stream"] == "asteroids" and o["id"] != "*":
+            cleared.setdefault(o["round_id"], set()).add(o["id"])
+    lookup: dict[str, dict] = {}
+    for o in outcomes:
+        r = ledger.round(o["round_id"])
+        if o["stream"] == "asteroids":
+            if o["id"] == "*":
+                void, hit = set(o.get("void", [])), cleared.get(o["round_id"], set())
+                for q in r["predictions"]:
+                    if q["id"] not in void:
+                        add("clearance", q["p"], int(q["id"] in hit), r["ref"])
+            continue
+        q = lookup.setdefault(o["round_id"], {q["id"]: q for q in r["predictions"]})[o["id"]]
+        if o["stream"] == "space_weather":
+            add(o["id"], q["p"], o["y"], q["ref"])
+        else:
+            add("planet", q["p"], o["y"], r["ref"])
+    return out
+
+
+def build(ledger: Ledger, data: dict, now: datetime, errors: dict[str, str], folder: Path = SITE_DATA) -> None:
+    outcomes, chain = ledger.outcomes(), ledger.chain()
+    cards = models.cards()
+
+    # Space weather: latest forecast plus history
+    ids = ledger.round_ids("space_weather")
+    known = {(o["round_id"], o["id"]): o for o in outcomes if o["stream"] == "space_weather"}
+    history = []
+    for rid in ids[-60:]:
+        r = ledger.round(rid)
+        history.append({"round_id": rid, "date": r["target_date"], "issued_at": r["issued_at"], "q": [
+            {**q, "y": known.get((rid, q["id"]), {}).get("y"), "evidence": known.get((rid, q["id"]), {}).get("evidence")}
+            for q in r["predictions"]]})
+    write("space_weather.json", {"questions": space_weather.QUESTIONS, "rounds": history}, folder)
+
+    recent = []
+    for o in reversed(outcomes):
+        if o["id"] == "*":
+            continue
+        r = ledger.round(o["round_id"])
+        p = next(q["p"] for q in r["predictions"] if q["id"] == o["id"])
+        recent.append({**o, "p": p, "date": r.get("target_date")})
+        if len(recent) == 40:
+            break
+    s = scored(ledger)
+    write("scoreboard.json", {
+        "min_n": score.MIN_N, "recent": recent,
+        "live": {k: score.summary(v["p"], v["y"], v["refs"]) for k, v in s.items()},
+        "models": {k: {f: c.get(f) for f in ("version", "type", "trained_at", "trained_on", "features", "backtest", "notes")}
+                   for k, c in cards.items()},
+    }, folder)
+
+    if "asteroids" in data and ledger.round_ids("asteroids"):
+        r = ledger.round(ledger.round_ids("asteroids")[-1])
+        st = data["asteroids"]["sentry"]
+        rows = []
+        for q in r["predictions"]:
+            if q["id"] not in st.index:
+                continue
+            a, disc = st.loc[q["id"]], designation_date(q["id"])
+            rows.append([q["id"], q["p"], disc.isoformat() if disc else None, _num(a["h"]), _num(a["diameter"] * 1000, 3),
+                         _num(a["ip"], 3), _num(a["ps_cum"], 3), str(a["last_obs"])[:10], str(a["range"])])
+        rows.sort(key=lambda x: -x[1])
+        rem = data["asteroids"]["removed"].sort_values(ascending=False).head(12)
+        write("asteroids.json", {
+            "round_id": r["round_id"], "issued_at": r["issued_at"], "horizon_end": r["horizon_end"], "base_rate": r["ref"]["base_rate"],
+            "columns": ["des", "p", "discovered", "h", "diameter_m", "impact_p", "palermo", "last_obs", "years"], "rows": rows,
+            "recently_cleared": [[k, f"{v:%Y-%m-%d}"] for k, v in rem.items()],
+            "early_hits": sum(1 for o in outcomes if o["stream"] == "asteroids" and o["id"] != "*" and o["round_id"] == r["round_id"]),
+        }, folder)
+
+    if "exoplanets" in data:
+        t, current = data["exoplanets"]["toi"], data["exoplanets"]["standing"]
+        rows = []
+        for toi, c in current.items():
+            if toi not in t.index:
+                continue
+            a = t.loc[toi]
+            rows.append([toi, int(a["tic"]), c["p"], c["r"], _num(a["ra"], 8), _num(a["dec"], 8), _num(a["tmag"]),
+                         _num(a["t0"], 13), _num(a["t0_err"], 3), _num(a["period"], 10), _num(a["period_err"], 3),
+                         _num(a["dur"]), _num(a["depth"]), _num(a["rp"]), _num(a["teq"]), _num(a["dist"]), a["disp"]])
+        rows.sort(key=lambda x: -x[2])
+        write("exoplanets.json", {"columns": [
+            "toi", "tic", "p", "round_id", "ra", "dec", "tmag", "t0", "t0_err", "period", "period_err",
+            "dur_h", "depth_ppm", "rp", "teq", "dist_pc", "disp"], "rows": rows}, folder)
+
+    problems = ledger.verify()
+    counts = {k: sum(e["n"] for e in chain if e["round_id"][11:] == k) for k in ("space_weather", "asteroids", "exoplanets")}
+    write("status.json", {
+        "generated_at": iso(now), "errors": errors, "ledger_ok": not problems, "problems": problems[:5],
+        "rounds": len(chain), "sealed": counts, "resolved": sum(len(v["y"]) for v in s.values()),
+        "open_planets": len(exoplanets.standing()), "first_round": chain[0]["sealed_at"] if chain else None, "head": chain[-1]["entry"] if chain else None,
+    }, folder)

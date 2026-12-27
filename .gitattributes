@@ -1,0 +1,4 @@
+* text=auto
+# Sealed files are hashed byte for byte. Git must never convert their line endings.
+frontend/public/ledger/** -text
+*.ots binary

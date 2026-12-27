@@ -1,0 +1,61 @@
+name: Nightly predictions
+
+on:
+  schedule:
+    - cron: "17 21 * * *" # 21:17 UTC (02:47 India). Off the hour, where GitHub's queue is shorter.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  predict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: engine/requirements.txt
+      - run: pip install -r engine/requirements.txt
+
+      - name: Score, predict and seal
+        id: run
+        continue-on-error: true # save the streams that worked, then fail at the end so GitHub emails you
+        working-directory: engine
+        run: python -m astra_engine.nightly
+
+      - name: Timestamp the chain with OpenTimestamps
+        continue-on-error: true
+        run: |
+          pip install -q opentimestamps-client
+          cd frontend/public/ledger
+          mkdir -p ots
+          head="$(tail -n 1 chain.jsonl | python -c 'import json,sys; print(json.load(sys.stdin)["entry"])')"
+          file="ots/$(date -u +%F).txt"
+          if [ ! -f "$file" ]; then printf '%s\n' "$head" > "$file"; ots stamp "$file"; fi
+          # Proofs are complete once Bitcoin confirms them, so finish recent ones on later nights.
+          for proof in $(ls ots/*.ots | tail -n 5); do ots upgrade "$proof" || true; done
+          rm -f ots/*.bak
+
+      - name: Publish
+        run: |
+          git config user.name "astra-sense-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/public engine/state
+          git diff --cached --quiet && exit 0
+          git commit -m "Nightly predictions $(date -u +%F)"
+          git pull --rebase
+          git push
+
+      - name: Report failed feeds
+        if: steps.run.outcome == 'failure'
+        run: |
+          echo "A feed failed or the ledger check failed. See the 'Score, predict and seal' step."
+          exit 1
