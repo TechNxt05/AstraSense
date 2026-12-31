@@ -2,3 +2,6 @@
 {"evidence":"0 M-class, 0 X-class flares","id":"flare_x","resolved_at":"2026-12-29T03:45:32Z","round_id":"2026-12-27-space_weather","stream":"space_weather","y":0}
 {"evidence":"max Kp 2.67","id":"storm","resolved_at":"2026-12-29T03:45:32Z","round_id":"2026-12-27-space_weather","stream":"space_weather","y":0}
 {"evidence":"max Kp 4.00","id":"storm","resolved_at":"2026-12-30T01:54:58Z","round_id":"2026-12-28-space_weather","stream":"space_weather","y":0}
+{"evidence":"0 M-class, 0 X-class flares","id":"flare_m","resolved_at":"2026-12-31T01:46:10Z","round_id":"2026-12-28-space_weather","stream":"space_weather","y":0}
+{"evidence":"0 M-class, 0 X-class flares","id":"flare_x","resolved_at":"2026-12-31T01:46:10Z","round_id":"2026-12-28-space_weather","stream":"space_weather","y":0}
+{"evidence":"max Kp 4.33","id":"storm","resolved_at":"2026-12-31T01:46:10Z","round_id":"2026-12-29-space_weather","stream":"space_weather","y":0}
