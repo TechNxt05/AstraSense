@@ -5,3 +5,5 @@
 {"evidence":"0 M-class, 0 X-class flares","id":"flare_m","resolved_at":"2026-12-31T01:46:10Z","round_id":"2026-12-28-space_weather","stream":"space_weather","y":0}
 {"evidence":"0 M-class, 0 X-class flares","id":"flare_x","resolved_at":"2026-12-31T01:46:10Z","round_id":"2026-12-28-space_weather","stream":"space_weather","y":0}
 {"evidence":"max Kp 4.33","id":"storm","resolved_at":"2026-12-31T01:46:10Z","round_id":"2026-12-29-space_weather","stream":"space_weather","y":0}
+{"evidence":"ExoFOP now says false positive","id":"5775.01","resolved_at":"2027-01-02T02:08:23Z","round_id":"2026-12-28-exoplanets","stream":"exoplanets","y":0}
+{"evidence":"ExoFOP now says false positive","id":"7452.01","resolved_at":"2027-01-02T02:08:23Z","round_id":"2026-12-28-exoplanets","stream":"exoplanets","y":0}
